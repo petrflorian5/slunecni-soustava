@@ -1,3 +1,4 @@
+require("fs").mkdirSync("tests",{recursive:true})
 const {chromium}=require('playwright-core')
 ;(async()=>{let b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']})
 let page=await b.newPage({viewport:{width:+process.env.W||1080,height:+process.env.H||680}})

@@ -1,0 +1,204 @@
+import * as T from 'three'
+import {V,rad,pi,clamp,read,url,renderer,random,drawMap} from './core'
+import {state as s,bodies as B,position,rel,orient,axis,sphere,up,day,AU,apparent} from './data'
+export const scene=new T.Scene(),cam=new T.PerspectiveCamera(29,1,.002,600),models=[],tex={},tags=new Map()
+const loader=new T.TextureLoader()
+export function texture(k){
+ if(!tex[k]){let t=tex[k]=loader.load(url(k==='ring'?'ring':k+'.webp'))
+ t.wrapS=T.RepeatWrapping;t.anisotropy=4}
+ return tex[k]
+}
+function detailed(i){
+ let t=texture(i);if(t.requested||!PACK[i+'-0-0.webp'])return;t.requested=true
+ let c=document.createElement('canvas'),g=c.getContext('2d')
+ Promise.all(Array.from({length:8},(_,j)=>new Promise(resolve=>{let m=new Image();m.onload=()=>resolve(m);m.src=url(i+'-'+(j%4)+'-'+(j>>2)+'.webp')}))).then(a=>{
+ let w=a[0].width;c.width=w*4;c.height=w*2
+ a.forEach((v,j)=>g.drawImage(v,j%4*w,(j>>2)*w))
+ let hi=new T.CanvasTexture(c);hi.anisotropy=4;hi.wrapS=T.RepeatWrapping;models[i].material.uniforms.albedo.value=hi
+ })
+}
+const sphereG=new T.SphereGeometry(1,128,80)
+const vertexShader=`
+varying vec3 P,N,E; varying vec2 U;
+void main(){
+ U=uv;P=position;N=normalize(mat3(modelMatrix)*normal);
+ vec4 mv=modelViewMatrix*vec4(position,1.); E=-(mv.xyz*mat3(viewMatrix));
+ gl_Position=projectionMatrix*mv;
+}`
+function shader(uniforms,fragmentShader,opts={}){
+ return new T.ShaderMaterial({uniforms:Object.fromEntries(Object.entries(uniforms).map(([k,value])=>[k,{value}])),vertexShader,fragmentShader:'varying vec3 P,N,E;varying vec2 U; uniform vec3 L,pole;uniform float expv;\n'+fragmentShader,...opts})
+}
+const planet=`
+uniform sampler2D albedo,clouds,night,band;
+uniform float id,ang;
+uniform vec3 occ;
+float ring(vec3 n){
+ float t=-dot(n,pole)/dot(L,pole);if(t<=0.)return 0.;
+ float r=length(n+t*L);if(r<1.17||r>2.36)return 0.;
+ return texture2D(band,vec2((r-1.17)/1.19,.5)).a;
+}
+void main(){
+ vec3 n=normalize(N),v=normalize(E);
+ float d=dot(n,L),mu=max(0.,dot(n,v)),rim=pow(1.-mu,3.);
+ vec3 col=texture2D(albedo,U).rgb;vec3 res;
+ if(id<.5){
+ res=mix(vec3(1.,.31,.026),vec3(1.16,1.03,.63),col.r*col.r*.8+col.g*.35)*(.55+.55*pow(mu,.46));
+ }else{
+ float sh=1.;
+ if(id==6.0){
+ sh-=.89*ring(n);
+ col=pow(col,vec3(1.4))*vec3(1.02,.985,.965);
+ float banding=sin(P.y*544.)*.006+sin(P.y*1064.)*.003+sin(P.y*210.)*.009;
+ col+=banding;
+ }
+ if(id==3.0){
+ vec3 toM=occ-n;
+ float sep=length(cross(normalize(toM),L));
+ float mr=.2727/length(toM);
+ if(dot(toM,L)>0.)sh*=.025+.975*smoothstep(max(0.,mr-.00465),mr+.00465,sep);
+ float water=smoothstep(.03,.16,col.b-col.r);
+ float glow=pow(max(0.,dot(n,normalize(v+L))),125.);
+ col*=vec3(.85,.96,1.1);col+=vec3(.66,.59,.48)*glow*water;
+ vec2 dir=normalize(vec2(dot(cross(pole,n),L),dot(pole,L))+.00001)*.00115;
+ float cloud=0.;
+ for(int i=0;i<5;i++){float h=float(i)*.25;float a=texture2D(clouds,U+dir*h).r;
+ cloud+=max(0.,a-abs(h-.5)*.24)*.29;}
+ col*=1.-.46*texture2D(clouds,U+dir*2.7).r;
+ col=mix(col,vec3(1.08,1.09,1.12),smoothstep(.0,.85,cloud));
+ col=mix(col,vec3(.42,.69,1.),rim*.88);
+ }
+ float light=pow(max(0.,d),.47);
+ if(id==9.||id==1.||id>=10.)light=pow(max(0.,d)/(max(0.,d)+mu+.0001)*2.,.57);
+ float sky=(.045+.026*max(0.,-d));
+ res=col*(light*sh*1.025+sky)*vec3(1.01,1.,.995);
+ res+=vec3(.023,.037,.063)*(.53+rim);
+ if(id==3.){
+ res+=texture2D(night,U).rgb*(1.-smoothstep(-.19,.08,d))*vec3(1.,.78,.53)*1.32;
+ res+=vec3(.19,.46,.88)*rim*smoothstep(-.13,.37,d);
+ }
+ if(id==6.||id==5.||id==2.||id==8.||id==7.)res+=vec3(.45,.53,.62)*pow(1.-mu,6.)*smoothstep(-.4,.8,d)*.48;
+ if(id==6.)res+=vec3(.97,.72,.44)*pow(1.-mu,9.)*pow(max(0.,-dot(v,L)),12.);
+ }
+ gl_FragColor=vec4(res*expv,1.);
+}`
+const ringShader=`
+uniform sampler2D band;
+void main(){
+ float r=length(P);float f=(r-1.17)/1.19;
+ vec4 b=texture2D(band,vec2(f,.5));
+ float light=dot(P,vec3(0.));
+ vec3 w=normalize(N);vec3 v=normalize(E);
+ vec3 dir=normalize((modelMatrix*vec4(P,0.)).xyz)*r;
+ float d=dot(dir,L),b2=length(dir-L*d);
+ float sh=d<0.?smoothstep(.96,1.002,b2):1.;
+ float back=step(0.,-dot(pole,v)*dot(pole,L));
+ float forward=pow(max(0.,-dot(v,L)),8.);
+ vec3 tint=mix(vec3(.48,.43,.38),vec3(1.06,1.02,.92),clamp((b.r-.12)*2.,0.,1.));
+ tint*=.98+.022*sin(1655.*f)+.012*sin(3560.*f)+.021*sin(412.*f);
+ tint*=mix(1.,.46+.94*(1.-b.a),back)+forward*1.2;
+ tint*=.09+.81*sh;
+ gl_FragColor=vec4(expv*(tint+vec3(.018,.021,.036)),b.a*.96);
+}`
+const bg=new T.Mesh(sphereG,shader({albedo:texture('mw'),ex:1},`
+uniform sampler2D albedo;uniform float ex;
+void main(){
+ vec3 m=texture2D(albedo,vec2(fract(U.x+.5),U.y)).rgb;
+ gl_FragColor=vec4(vec3(.010,.018,.036)+m*vec3(.32,.39,.56)*ex,1.);
+}`,{side:T.BackSide,depthWrite:false}));bg.scale.setScalar(490);bg.renderOrder=-10;scene.add(bg)
+function stars(){
+ let gen=random(),g=new T.BufferGeometry(),pts=[],c=[]
+ for(let a of JSON.parse(read('stars'))){let v=sphere(a[0]*rad,a[1]*rad,450);pts.push(...v.toArray());c.push(a[2],a[3])}
+ for(let i=0;i<47000;i++){pts.push(...sphere(2*pi*gen(),Math.asin(gen()*2-1),450).toArray());c.push(6+gen()*2,gen()*1.7-.35)}
+ g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('mc',new T.Float32BufferAttribute(c,2))
+ let mat=new T.ShaderMaterial({uniforms:{px:{value:renderer.getPixelRatio()}},vertexShader:`attribute vec2 mc;uniform float px;varying vec2 m;
+ void main(){m=mc;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=px*clamp(7.5-m.x*.87,1.45,12.);}`,
+ fragmentShader:`varying vec2 m;void main(){float r=length(gl_PointCoord-.5);vec3 color=mix(vec3(.58,.75,1.),vec3(1.,.84,.68),smoothstep(-.18,1.5,m.y));
+ gl_FragColor=vec4(color,(exp(-r*r*22.)+.12*exp(-r*r*6.))*clamp(1.36-m.x*.135,.17,1.35));}`,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+ scene.add(new T.Points(g,mat))
+}
+stars()
+const haloTex=drawMap(128,128,c=>{let g=c.createRadialGradient(64,64,1,64,64,64);for(let [n,a] of [[0,1],[.12,.8],[.2,.37],[.36,.09],[.7,.015],[1,0]])g.addColorStop(n,'rgba(255,215,155,'+a+')');c.fillStyle=g;c.fillRect(0,0,128,128)})
+const halo=new T.Sprite(new T.SpriteMaterial({map:haloTex,depthWrite:false,blending:T.AdditiveBlending}));scene.add(halo)
+function make(i){
+ const u={albedo:texture(i<10?i:9),clouds:texture(10),night:texture(11),band:texture('ring'),id:i,L:V(),pole:V(),occ:V(),expv:1}
+ let m=models[i]=new T.Mesh(sphereG,shader(u,planet));scene.add(m)
+ if(i===6){
+ let ring=new T.Mesh(new T.RingGeometry(1.17,2.36,360).rotateX(-pi/2),shader(u,'uniform mat4 modelMatrix;\n'+ringShader,{side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true}));m.add(ring)
+ }
+ if(i===3){
+ let atmosphere=new T.Mesh(sphereG,shader(u,`
+ void main(){float d=dot(-normalize(N),normalize(E));
+ float a=exp(-d*d*69.)*smoothstep(-.17,.50,dot(normalize(N),L));
+ gl_FragColor=vec4(vec3(.19,.5,1.),a*.86);}`,{side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+ atmosphere.scale.setScalar(1.021);m.add(atmosphere)
+ }
+ return m
+}
+export function shot(i=s.focus){
+ const b=B[i],aim=position(i,s.t),L=i?aim.clone().normalize().negate():V(.8,.3,.2).normalize(),pole=axis(i,s.t).pole
+ if(i===6&&L.dot(pole)<0)pole.negate();let h=L.clone().addScaledVector(pole,-L.dot(pole)).normalize(),side=V().crossVectors(pole,h)
+ const mobile=innerWidth<740, ratio=innerWidth/innerHeight
+ let yaw=(i===6?63:39)*rad+s.yaw,tilt=clamp((i===6?.24:.18)+s.tilt,-1.558,1.558)
+ let out=h.multiplyScalar(Math.cos(yaw)).addScaledVector(side,Math.sin(yaw)).multiplyScalar(Math.cos(tilt)).addScaledVector(pole,Math.sin(tilt))
+ let top=pole.clone().applyAxisAngle(out,s.roll-(i===6?.31:.19))
+ let base=i===6?7.15:6.82
+ let scale=mobile?Math.max(1,(i===6?.80:.71)/ratio):Math.max(1,1.49/ratio)
+ let d=b.r+(base*scale-1)*b.r*s.zoom
+ return {from:aim.clone().addScaledVector(out,d),aim,top,fov:29,x:mobile?0:.131,y:mobile?-.065:-.069,i}
+}
+const paths=new Map()
+function track(b,t){
+ let pts=[],cols=[],col=new T.Color('#'+b.color)
+ for(let j=0;j<=200;j++){
+ let time=t-b.p*day*(1-j/200),p=position(b.i,time).sub(position(b.parent,time));pts.push(p)
+ cols.push(...col.clone().multiplyScalar(.015+.54*Math.pow(j/200,1.65)).toArray())}
+ let g=new T.BufferGeometry().setFromPoints(pts);g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+ let path=new T.Line(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.83,blending:T.AdditiveBlending,depthWrite:false}));path.userData.t=t;scene.add(path);paths.set(b.i,path);return path
+}
+export let view
+export function renderSpace(p){
+ const w=innerWidth,h=innerHeight,origin=p.from,unit=Math.max(1e-7,p.aim.distanceTo(origin)),t=s.t
+ view=p;cam.aspect=w/h;cam.fov=p.fov;cam.up.copy(p.top);cam.position.set(0,0,0);cam.lookAt(p.aim.clone().sub(origin));cam.setViewOffset(w,h,-w*p.x,-h*p.y,w,h);cam.updateMatrixWorld()
+ for(let m of models)if(m)m.visible=false
+ for(let tag of tags.values())tag.hidden=true
+ for(let line of paths.values())line.visible=false
+ halo.visible=false;bg.material.uniforms.ex.value=p.dark?.08:1
+ let visible=B.slice(0,15),main=B[s.focus]
+ if(main.parent||main.i>=3&&main.i<=10)visible.push(...B.slice(15).filter(b=>b.i===s.focus||(b.parent===(main.parent||main.i)&&b.r>100)))
+ let pos=new Map()
+ function get(i){if(!pos.has(i))pos.set(i,position(i,t));return pos.get(i)}
+ let overview=s.view==='body'&&unit>main.r*22
+ for(let b of visible){
+ let i=b.i,world=get(i),delta=world.clone().sub(origin)
+ if(p.geo&&i!==3&&i<10)delta=apparent(i,t)
+ let dist=delta.length(),scale=1/Math.max(unit,dist/235),r=b.r*scale
+ if(dist<b.r*.999)continue
+ let sz=b.r/dist*h/(Math.tan(cam.fov*rad/2)*2)
+ if(sz>.28||i===0||i===p.i){
+ let m=models[i]||make(i);m.visible=true;m.scale.setScalar(r);m.position.copy(delta).multiplyScalar(scale)
+ m.quaternion.copy(orient(i,t))
+ if(i===6)m.scale.y*=.903
+ if(i===5)m.scale.y*=.935
+ if(i===13)m.scale.set(1.44*r,.65*r,1.03*r)
+ if(i===0){halo.visible=!p.geo;halo.position.copy(m.position);halo.scale.setScalar(Math.max(9*r,.009*dist*scale))}
+ if(sz>62&&i<10)detailed(i)
+ let pole=up.clone().applyQuaternion(m.quaternion),light=world.clone().negate().normalize()
+ for(let o of [m,...m.children]){
+ let u=o.material.uniforms;u.L.value.copy(light);u.pole.value.copy(pole);u.expv.value=s.exposure
+ if(i===3)u.occ.value.copy(get(9)).sub(world).divideScalar(b.r)
+ }}
+ if(overview&&s.trails&&i>0&&i<10&&b.a/unit<5&&b.a/unit>.003){
+ let line=paths.get(i)
+ if(line&&Math.abs(line.userData.t-t)>day*b.p/320){scene.remove(line);line.geometry.dispose();line.material.dispose();line=null}
+ if(!line)line=track(b,t)
+ line.visible=true;line.position.copy(get(b.parent)).sub(origin).divideScalar(unit);line.scale.setScalar(1/unit)
+ }
+ if(overview&&s.labels&&(i<9||i===9&&unit<1e7||b.parent&&unit<1e8&&b.r>400)){
+ let proj=delta.clone().multiplyScalar(scale).project(cam)
+ if(proj.z<0||proj.z>1||Math.abs(proj.x)>1||Math.abs(proj.y)>.89)continue
+ let tag=tags.get(i);if(!tag){tag=document.createElement('button');tag.className='tag';tag.dataset.go=i;tag.style.setProperty('--dot','#'+b.color);tag.textContent=b.n;document.querySelector('#tags').append(tag);tags.set(i,tag)}
+ tag.hidden=false;tag.style.left=(1+proj.x)*w/2+'px';tag.style.top=(1-proj.y)*h/2+sz+'px'
+ }
+ }
+ renderer.render(scene,cam)
+}
