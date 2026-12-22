@@ -63,6 +63,7 @@ function fly(p,now){
 }
 export function update(){
  let b=B[s.focus],body=s.view==='body',home=body&&s.zoom<4,panel=s.panel
+ if(s.view!=='mission')$('#timeline').hidden=true;if(s.view!=='mission')$('#marker').hidden=true
  document.body.classList.toggle("overview",body&&s.zoom>=4);document.body.classList.toggle("home",home);document.body.classList.toggle('open',!!panel)
  $('#hero').hidden=!home||!!panel&&mobile();$('#carousel').hidden=!body||!!panel;$('#lens').hidden=!!panel
  if(home){

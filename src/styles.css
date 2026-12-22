@@ -162,3 +162,13 @@ aside img{max-width:100%;border-radius:14px}
 }
 
 .overview #carousel{display:none}
+#timeline{position:absolute;bottom:102px;left:50%;transform:translateX(-50%);display:flex;align-items:center;width:min(670px,85vw);padding:10px 12px;border-radius:20px;gap:12px;pointer-events:auto}
+#timeline div{flex:1}
+#timeline button{width:26px}
+#timeline input{margin:0;display:block}
+#timeline b{font-size:13px;font-weight:600}
+#marker{position:absolute;color:var(--accent);font-size:12px;font-weight:650;text-shadow:0 1px 5px black}
+#marker:before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 15px var(--accent)}
+.open #timeline,.open #compare{display:none}
+.warn{color:#f9c578}
+@media(max-width:740px){#timeline{bottom:calc(145px + env(safe-area-inset-bottom));width:93vw}#timeline small{display:none}}
