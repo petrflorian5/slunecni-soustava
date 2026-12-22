@@ -4,7 +4,7 @@ import {state as s,bodies as B,position,rel,orient,axis,sphere,up,day,AU,apparen
 export const scene=new T.Scene(),cam=new T.PerspectiveCamera(29,1,.002,600),models=[],tex={},tags=new Map()
 const loader=new T.TextureLoader()
 export function texture(k){
- if(!tex[k]){let t=tex[k]=loader.load(url(k==='ring'?'ring':k+'.webp'))
+ if(!tex[k]){let t=tex[k]=loader.load(url(k==='ring'?'ring':k+'.webp'),()=>window.app?.refresh())
  t.wrapS=T.RepeatWrapping;t.anisotropy=4}
  return tex[k]
 }
@@ -14,7 +14,7 @@ function detailed(i){
  Promise.all(Array.from({length:8},(_,j)=>new Promise(resolve=>{let m=new Image();m.onload=()=>resolve(m);m.src=url(i+'-'+(j%4)+'-'+(j>>2)+'.webp')}))).then(a=>{
  let w=a[0].width;c.width=w*4;c.height=w*2
  a.forEach((v,j)=>g.drawImage(v,j%4*w,(j>>2)*w))
- let hi=new T.CanvasTexture(c);hi.anisotropy=4;hi.wrapS=T.RepeatWrapping;models[i].material.uniforms.albedo.value=hi
+ let hi=new T.CanvasTexture(c);hi.anisotropy=4;hi.wrapS=T.RepeatWrapping;models[i].material.uniforms.albedo.value=hi;window.app?.refresh()
  })
 }
 const sphereG=new T.SphereGeometry(1,128,80)
@@ -45,6 +45,7 @@ void main(){
  res=mix(vec3(1.,.31,.026),vec3(1.16,1.03,.63),col.r*col.r*.8+col.g*.35)*(.55+.55*pow(mu,.46));
  }else{
  float sh=1.;
+ if(id==10.)col*=vec3(1.2,1.02,.91);
  if(id==6.0){
  sh-=.89*ring(n);
  col=pow(col,vec3(1.4))*vec3(1.02,.985,.965);
@@ -61,13 +62,17 @@ void main(){
  col*=vec3(.85,.96,1.1);col+=vec3(.66,.59,.48)*glow*water;
  vec2 dir=normalize(vec2(dot(cross(pole,n),L),dot(pole,L))+.00001)*.00115;
  float cloud=0.;
- for(int i=0;i<5;i++){float h=float(i)*.25;float a=texture2D(clouds,U+dir*h).r;
- cloud+=max(0.,a-abs(h-.5)*.24)*.29;}
+ vec2 slope=vec2(dot(v,cross(pole,n)),dot(v,pole))*.00036/max(.14,mu);
+ for(int i=0;i<7;i++){float h=float(i)/6.;vec2 xy=U+slope*h;
+ float a=texture2D(clouds,xy).r;
+ float density=clamp(a*1.35-.34*abs(2.*h-1.),0.,1.);
+ float shade=texture2D(clouds,xy+dir*(1.-h)).r;
+ cloud+=(1.-cloud)*(1.-exp(-density*.46))*(1.-.43*shade*(1.-h));}
  col*=1.-.46*texture2D(clouds,U+dir*2.7).r;
- col=mix(col,vec3(1.08,1.09,1.12),smoothstep(.0,.85,cloud));
- col=mix(col,vec3(.42,.69,1.),rim*.88);
+ col=mix(col,vec3(1.04,1.065,1.095),smoothstep(.04,.94,cloud));
+ col=mix(col,vec3(.42,.69,1.),rim*.64);
  }
- float light=pow(max(0.,d),.47);
+ float light=pow(max(0.,d),.52);
  if(id==9.||id==1.||id>=10.)light=pow(max(0.,d)/(max(0.,d)+mu+.0001)*2.,.57);
  float sky=(.045+.026*max(0.,-d));
  res=col*(light*sh*1.025+sky)*vec3(1.01,1.,.995);
@@ -86,7 +91,7 @@ uniform sampler2D band;
 void main(){
  float r=length(P);float f=(r-1.17)/1.19;
  vec4 b=texture2D(band,vec2(f,.5));
- float light=dot(P,vec3(0.));
+ 
  vec3 w=normalize(N);vec3 v=normalize(E);
  vec3 dir=normalize((modelMatrix*vec4(P,0.)).xyz)*r;
  float d=dot(dir,L),b2=length(dir-L*d);
@@ -95,8 +100,8 @@ void main(){
  float forward=pow(max(0.,-dot(v,L)),8.);
  vec3 tint=mix(vec3(.48,.43,.38),vec3(1.06,1.02,.92),clamp((b.r-.12)*2.,0.,1.));
  tint*=.98+.022*sin(1655.*f)+.012*sin(3560.*f)+.021*sin(412.*f);
- tint*=mix(1.,.46+.94*(1.-b.a),back)+forward*1.2;
- tint*=.09+.81*sh;
+ tint*=mix(1.,.32+.77*(1.-b.a),back)+forward*.37;
+ tint*=.09+.81*sh; tint*=1.-.53*forward;
  gl_FragColor=vec4(expv*(tint+vec3(.018,.021,.036)),b.a*.96);
 }`
 const bg=new T.Mesh(sphereG,shader({albedo:texture('mw'),ex:1},`
@@ -120,16 +125,46 @@ stars()
 const haloTex=drawMap(128,128,c=>{let g=c.createRadialGradient(64,64,1,64,64,64);for(let [n,a] of [[0,1],[.12,.8],[.2,.37],[.36,.09],[.7,.015],[1,0]])g.addColorStop(n,'rgba(255,215,155,'+a+')');c.fillStyle=g;c.fillRect(0,0,128,128)})
 const halo=new T.Sprite(new T.SpriteMaterial({map:haloTex,depthWrite:false,blending:T.AdditiveBlending}));scene.add(halo)
 function make(i){
- const u={albedo:texture(i<10?i:9),clouds:texture(10),night:texture(11),band:texture('ring'),id:i,L:V(),pole:V(),occ:V(),expv:1}
+ const u={albedo:texture(B[i].map|| (i<10?i:9)),clouds:texture(10),night:texture(11),band:texture('ring'),id:i,L:V(),pole:V(),occ:V(),expv:1}
  let m=models[i]=new T.Mesh(sphereG,shader(u,planet));scene.add(m)
  if(i===6){
+ let mist=new T.Mesh(new T.RingGeometry(2.36,8.5,340).rotateX(-pi/2),shader(u,`
+ void main(){vec3 v=normalize(E);
+ float r=length(P);float phase=pow(max(0.,-dot(v,L)),175.);
+ float band=exp(-pow(abs((r-3.98)/1.18),1.6));
+ gl_FragColor=vec4(.42,.64,1.,phase*(.48*band+.07*exp(-abs(r-2.85)*8.)));}
+ `,{side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,forceSinglePass:true}));m.add(mist)
  let ring=new T.Mesh(new T.RingGeometry(1.17,2.36,360).rotateX(-pi/2),shader(u,'uniform mat4 modelMatrix;\n'+ringShader,{side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true}));m.add(ring)
  }
  if(i===3){
  let atmosphere=new T.Mesh(sphereG,shader(u,`
- void main(){float d=dot(-normalize(N),normalize(E));
- float a=exp(-d*d*69.)*smoothstep(-.17,.50,dot(normalize(N),L));
- gl_FragColor=vec4(vec3(.19,.5,1.),a*.86);}`,{side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+ uniform mat4 modelMatrix;
+ void main(){
+ // Single scattering through an isothermal shell. Distances are in km.
+ vec3 v=normalize(E);
+ float b=6505.*dot(normalize(N),v);
+ float tang=6505.*6505.-b*b;
+ float edge=sqrt(max(0.,40589641.-tang));
+ float limit=min(length(E)/max(length(mat3(modelMatrix)[0]),1.e-10)*6371.,-2.*b);
+ float stepLen=max(0.,limit)/10.;
+ vec3 od=vec3(0.),sct=vec3(0.);
+ vec3 beta=vec3(.0058,.0135,.0331);
+ float cosA=dot(L,v);
+ for(int j=0;j<10;j++){
+ float t=limit-(float(j)+.5)*stepLen;
+ vec3 q=normalize(N)*6505.+t*v;
+ float h=max(0.,length(q)-6371.);
+ float rho=exp(-h/8.);
+ float mu=dot(normalize(q),L);
+ float sunPath=8.*rho/max(.033,mu+.028);
+ float illuminated=smoothstep(-.105,.045,mu+sqrt(2.*h/6371.));
+ od+=beta*rho*stepLen;
+ sct+=illuminated*beta*rho*stepLen*exp(-od-beta*sunPath);
+ }
+ vec3 result=1.35*sqrt(max(vec3(0.),sct*(.75+.75*cosA*cosA)));
+ gl_FragColor=vec4(result,1.);
+ }
+`,{side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
  atmosphere.scale.setScalar(1.021);m.add(atmosphere)
  }
  return m
@@ -144,28 +179,29 @@ export function shot(i=s.focus){
  let base=i===6?7.15:6.82
  let scale=mobile?Math.max(1,(i===6?.80:.71)/ratio):Math.max(1,1.49/ratio)
  let d=b.r+(base*scale-1)*b.r*s.zoom
- return {from:aim.clone().addScaledVector(out,d),aim,top,fov:29,x:mobile?0:.131,y:mobile?-.065:-.069,i}
+ return {from:aim.clone().addScaledVector(out,d),aim,top,fov:29,x:mobile||s.zoom>=4?0:.131,y:s.zoom>=4?-.008:mobile?-.065:-.069,i}
 }
 const paths=new Map()
 function track(b,t){
  let pts=[],cols=[],col=new T.Color('#'+b.color)
  for(let j=0;j<=200;j++){
- let time=t-b.p*day*(1-j/200),p=position(b.i,time).sub(position(b.parent,time));pts.push(p)
+ let time=t-b.p*day*(1-j/200),p=b.parent?rel(b,time):position(b.i,time);pts.push(p)
  cols.push(...col.clone().multiplyScalar(.015+.54*Math.pow(j/200,1.65)).toArray())}
  let g=new T.BufferGeometry().setFromPoints(pts);g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
  let path=new T.Line(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.83,blending:T.AdditiveBlending,depthWrite:false}));path.userData.t=t;scene.add(path);paths.set(b.i,path);return path
 }
+const pin=new T.Sprite(new T.SpriteMaterial({color:0x9ecfff,depthWrite:false}));scene.add(pin)
 export let view
 export function renderSpace(p){
  const w=innerWidth,h=innerHeight,origin=p.from,unit=Math.max(1e-7,p.aim.distanceTo(origin)),t=s.t
- view=p;cam.aspect=w/h;cam.fov=p.fov;cam.up.copy(p.top);cam.position.set(0,0,0);cam.lookAt(p.aim.clone().sub(origin));cam.setViewOffset(w,h,-w*p.x,-h*p.y,w,h);cam.updateMatrixWorld()
+ view=p;cam.near=p.instrument?.00016:.002;cam.aspect=w/h;cam.fov=p.fov;cam.up.copy(p.top);cam.position.set(0,0,0);cam.lookAt(p.aim.clone().sub(origin));cam.setViewOffset(w,h,-w*p.x,-h*p.y,w,h);cam.updateMatrixWorld()
  for(let m of models)if(m)m.visible=false
  for(let tag of tags.values())tag.hidden=true
  for(let line of paths.values())line.visible=false
- halo.visible=false;bg.material.uniforms.ex.value=p.dark?.08:1
+ pin.visible=false;halo.visible=false;bg.material.uniforms.ex.value=p.dark?.08:1
  let visible=B.slice(0,15),main=B[s.focus]
  if(main.parent||main.i>=3&&main.i<=10)visible.push(...B.slice(15).filter(b=>b.i===s.focus||(b.parent===(main.parent||main.i)&&b.r>100)))
- let pos=new Map()
+ let pos=new Map(),placed=[]
  function get(i){if(!pos.has(i))pos.set(i,position(i,t));return pos.get(i)}
  let overview=s.view==='body'&&unit>main.r*22
  for(let b of visible){
@@ -174,12 +210,13 @@ export function renderSpace(p){
  let dist=delta.length(),scale=1/Math.max(unit,dist/235),r=b.r*scale
  if(dist<b.r*.999)continue
  let sz=b.r/dist*h/(Math.tan(cam.fov*rad/2)*2)
+ if(p.instrument&&i===3&&sz<1.6){pin.visible=true;pin.position.copy(delta).multiplyScalar(scale);pin.scale.setScalar(dist*scale*Math.tan(cam.fov*rad/2)*4.5/h)}
  if(sz>.28||i===0||i===p.i){
  let m=models[i]||make(i);m.visible=true;m.scale.setScalar(r);m.position.copy(delta).multiplyScalar(scale)
  m.quaternion.copy(orient(i,t))
  if(i===6)m.scale.y*=.903
  if(i===5)m.scale.y*=.935
- if(i===13)m.scale.set(1.44*r,.65*r,1.03*r)
+ if(b.id==="Titan")m.scale.setScalar(r);if(i===13)m.scale.set(1.44*r,.65*r,1.03*r)
  if(i===0){halo.visible=!p.geo;halo.position.copy(m.position);halo.scale.setScalar(Math.max(9*r,.009*dist*scale))}
  if(sz>62&&i<10)detailed(i)
  let pole=up.clone().applyQuaternion(m.quaternion),light=world.clone().negate().normalize()
@@ -187,7 +224,7 @@ export function renderSpace(p){
  let u=o.material.uniforms;u.L.value.copy(light);u.pole.value.copy(pole);u.expv.value=s.exposure
  if(i===3)u.occ.value.copy(get(9)).sub(world).divideScalar(b.r)
  }}
- if(overview&&s.trails&&i>0&&i<10&&b.a/unit<5&&b.a/unit>.003){
+ if(overview&&s.trails&&i>0&&(i<10||b.parent&&b.r>400)&&b.a/unit<2&&b.a/unit>.0017){
  let line=paths.get(i)
  if(line&&Math.abs(line.userData.t-t)>day*b.p/320){scene.remove(line);line.geometry.dispose();line.material.dispose();line=null}
  if(!line)line=track(b,t)
@@ -196,8 +233,23 @@ export function renderSpace(p){
  if(overview&&s.labels&&(i<9||i===9&&unit<1e7||b.parent&&unit<1e8&&b.r>400)){
  let proj=delta.clone().multiplyScalar(scale).project(cam)
  if(proj.z<0||proj.z>1||Math.abs(proj.x)>1||Math.abs(proj.y)>.89)continue
- let tag=tags.get(i);if(!tag){tag=document.createElement('button');tag.className='tag';tag.dataset.go=i;tag.style.setProperty('--dot','#'+b.color);tag.textContent=b.n;document.querySelector('#tags').append(tag);tags.set(i,tag)}
- tag.hidden=false;tag.style.left=(1+proj.x)*w/2+'px';tag.style.top=(1-proj.y)*h/2+sz+'px'
+ let tag=tags.get(i);if(!tag){tag=document.createElement('button');tag.className='tag';tag.dataset.go=i;tag.style.setProperty('--dot','#'+b.color);tag.innerHTML='<i></i><em></em>'+b.n;document.querySelector('#tags').append(tag);tags.set(i,tag)}
+ let px=(1+proj.x)*w/2,py=(1-proj.y)*h/2
+ if(py<60||py>h-65)continue
+ let x=0,y=0,cost=Infinity,tw=16+b.n.length*7
+ for(let k=0;k<8;k++)for(let j=0;j<12;j++){
+ let a=(j+(i%2?0:6))*pi/6,d=sz+tw*.58+18*k
+ let tx=clamp(px+d*Math.cos(a)-tw/2,5,w-tw-5),ty=clamp(py+Math.sin(a)*(sz+17+18*k)-11,w<741?112:78,h-(w<741?149:86))
+ let c=Math.hypot(tx+tw/2-px,ty+11-py)+j*.17
+ if(placed.some(([x0,y0,l])=>tx+tw>x0-5&&tx<x0+l+5&&Math.abs(ty-y0)<23))c+=500
+ if(c<cost){x=tx;y=ty;cost=c}
+ }
+ placed.push([x,y,tw]);tag.hidden=false;tag.style.left=x+'px';tag.style.top=y+'px'
+ let dx=px-x,dy=py-y,ax=tw/2-dx,ay=11-dy
+ let dot=tag.firstChild.style,line=tag.children[1].style
+ dot.left=dx-3+'px';dot.top=dy-3+'px';line.left=dx+'px';line.top=dy+'px'
+ line.width=Math.max(0,Math.hypot(ax,ay)-13)+'px';line.transform='rotate('+Math.atan2(ay,ax)+'rad)'
+
  }
  }
  renderer.render(scene,cam)

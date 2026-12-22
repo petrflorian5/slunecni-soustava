@@ -34,6 +34,7 @@ for(let s of JSON.parse(read('sats')).slice(1)){
  let ep=Date.parse(epoch.split('.')[0]+'T00:00Z')+day*Number('0.'+epoch.split('.')[1])
  bodies.push({i:bodies.length,parent,id,n,r:r||1,guess:!r,p,a,e,w,m,inc,node,pa,pn,ep,ra,dec,frame,code,type:'Měsíc · '+bodies[parent].n,color:'cac5bf',desc:known[id]||('Obíhá kolem tělesa '+bodies[parent].n+' po '+(e>.2?'výstředné':e<.02?'téměř kruhové':'eliptické')+' dráze. Její sklon vůči referenční rovině je '+fmt(inc,2)+'°.')})
 }
+for(let b of bodies)if(PACK[b.id+'.webp'])b.map=b.id
 export function sphere(lon,lat,r=1){return V(Math.cos(lat)*Math.cos(lon),Math.sin(lat),-Math.cos(lat)*Math.sin(lon)).multiplyScalar(r)}
 export function axis(i,t){
  let b=bodies[i]

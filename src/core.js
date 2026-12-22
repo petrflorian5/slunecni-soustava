@@ -11,6 +11,7 @@ dr._loadLibrary=async(n,t)=>t==='text'?read(n):unpack(n).slice().buffer
 const loader=new GLTFLoader().setDRACOLoader(dr)
 export async function model(n,size,axis='y'){
  const root=(await loader.parseAsync(unpack(n+'.glb').slice().buffer,'')).scene
+ if(n==='iss')for(let m of [...root.children[0].children])if(/^bended|^pCylinder/.test(m.name))m.removeFromParent()
  root.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}})
  const box=new T.Box3().setFromObject(root,true),s=box.getSize(V()), k=size/(axis?s[axis]:Math.max(...s.toArray()))
  console.log(n,JSON.stringify(s),k)

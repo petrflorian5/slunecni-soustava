@@ -20,6 +20,7 @@ export function toast(txt){$('#toast').textContent=txt;$('#toast').hidden=false;
 const sections=[['home','Orbit','Soustava'],['sky','Telescope','Obloha'],['missions','Rocket','Mise'],['lab','FlaskConical','Laboratoř'],['tests','ClipboardCheck','Zkoušky']]
 $('nav').innerHTML=sections.map(([key,ic,label])=>btn(key,ic,label,'',label,17)).join('')
 $('#tools').innerHTML=btn('search','Search','Najít těleso (K)','circle')+btn('settings','SlidersHorizontal','Nastavení a zdroje','circle')+btn('hide','EyeOff','Skrýt rozhraní (H)','circle')
+$('#overviewtools').innerHTML=btn('inner',null,'Vnitřní soustava','pill','Vnitřní planety')+btn('overview',null,'Vnější soustava','pill','Celá soustava')+btn('reset','Focus','Zaměřit objekt','pill','Detail')
 $('#lens').innerHTML=btn('in','Plus','Přiblížit')+btn('out','Minus','Oddálit')+btn('reset','Scan','Výchozí pohled')
 $('#date').innerHTML=btn('time','CalendarDays','Nastavit čas','', '<span></span><small></small>')
 $('#clock').innerHTML=btn('slower','ChevronsLeft','Zpomalit')+btn('reverse','Play','Obrátit čas')+btn('play','Pause','Pauza','play')+btn('faster','ChevronsRight','Zrychlit')+'<i class="sep"></i>'+btn('time',null,'Rychlost času','speed','<span></span>'+icon('ChevronDown',14))
@@ -72,7 +73,7 @@ export function update(){
  $$('#carousel button').forEach(v=>{v.classList.toggle('active',+v.dataset.go===s.focus);if(v.classList.contains('active')&&!panel)$('#carousel').scrollLeft=v.offsetLeft-$('#carousel').clientWidth/2+v.clientWidth/2})
  let active=panel||s.view
  for(let v of $$('nav button'))v.classList.toggle('on',v.dataset.a===({body:'home',info:'home',search:'home',mission:'missions',local:'missions',test:'tests',experiment:'lab',skyview:'sky',iss:'missions',pass:'missions'}[active]||active))
- $('#clock .play').innerHTML=icon(s.play?'Pause':'Play')
+ if(s.view!=='body')for(let t of $$('.tag'))t.hidden=true;$('#clock .play').innerHTML=icon(s.play?'Pause':'Play')
  $('#clock .play').title=s.play?'Pauza':'Přehrát';$('#clock .play').ariaLabel=$('#clock .play').title
  $('#clock [data-a=reverse]').classList.toggle('on',s.rate<0)
  $('#clock .speed span').textContent=speed(s.rate)
@@ -105,7 +106,7 @@ export function openPanel(id){
  $('#results').innerHTML='<small>'+a.length+' těles</small>'+a.map(v=>row('go'+v.i,v.n,v.type)).join('')
  }
  $('#filters').onclick=e=>{if(e.target.dataset.filter){type=+e.target.dataset.filter;list()}};$('#query').oninput=list;list();if(!mobile())$('#query').focus();break}
- case 'info':panel(id,b.n,'<div class="eyebrow">'+b.type+'</div><p>'+b.desc+'</p>'+pair('Střední průměr',b.guess?'Neznámý':fmt(2*b.r,2)+' km')+(b.i?pair('Velká poloosa',dist(b.a))+pair('Doba oběhu',period(b.p)):'')+(b.gm?pair('Gravitace na povrchu',fmt(1000*b.gm/b.r**2,3)+' m/s²'):'')+pair('Vzdálenost kamery','<span id="range"></span>')+(b.code?pair('Kód JPL',b.code)+pair('Excentricita',fmt(b.e,4)):'')+'<p>'+(b.i>=10?'Povrch je ilustrační. ':'')+(b.guess?'Pro zobrazení používáme náhradní poloměr 1 km. ':'')+(b.i>14&&!(b.parent===5&&+b.code<=504)?'Přibližná dráha ze středních elementů JPL, bez poruch.':b.i>10?'Interpolace vektorů JPL Horizons.':'Výpočet polohy · Astronomy Engine.')+'</p>'+(b.parent?row('go'+b.parent,B[b.parent].n,'Mateřské těleso'):'')+(b.i===9?row('eagle','Moře klidu','Letět k modulu Apollo 11','Rocket'):'')+(b.i===3?row('iss','ISS','Stanice a předpověď přeletů','Satellite'):'')+(moons.length?'<h3>Měsíce · '+moons.length+'</h3>'+moons.map(v=>row('go'+v.i,v.n,period(v.p))).join(''):''));break
+ case 'info':panel(id,b.n,'<div class="eyebrow">'+b.type+'</div><p>'+b.desc+'</p>'+pair('Střední průměr',b.guess?'Neznámý':fmt(2*b.r,2)+' km')+(b.i?pair('Velká poloosa',dist(b.a))+pair('Doba oběhu',period(b.p)):'')+(b.gm?pair('Gravitace na povrchu',fmt(1000*b.gm/b.r**2,3)+' m/s²'):'')+pair('Vzdálenost kamery','<span id="range"></span>')+(b.code?pair('Kód JPL',b.code)+pair('Excentricita',fmt(b.e,4)):'')+'<p>'+(b.map?'Mapa NASA/JPL, orientace přibližná. ':b.i>=10?'Povrch je ilustrační. ':'')+(b.guess?'Pro zobrazení používáme náhradní poloměr 1 km. ':'')+(b.i>14&&!(b.parent===5&&+b.code<=504)?'Přibližná dráha ze středních elementů JPL, bez poruch.':b.i>10?'Interpolace vektorů JPL Horizons.':'Výpočet polohy · Astronomy Engine.')+'</p>'+(b.parent?row('go'+b.parent,B[b.parent].n,'Mateřské těleso'):'')+(b.i===9?row('eagle','Moře klidu','Letět k modulu Apollo 11','Rocket'):'')+(b.i===3?row('iss','ISS','Stanice a předpověď přeletů','Satellite'):'')+(moons.length?'<h3>Měsíce · '+moons.length+'</h3>'+moons.map(v=>row('go'+v.i,v.n,period(v.p))).join(''):''));break
  case 'time':panel(id,'Čas simulace','<label>Datum a čas v UTC · 1900–2100</label><input id="when" type="datetime-local" step="1" min="1900-01-02T00:00" max="2100-12-30T00:00" value="'+new Date(s.t).toISOString().slice(0,19)+'"><div class="chips">'+chip('apply','Nastavit')+chip('now','Právě teď')+'</div><h3>Rychlost času</h3><div class="chips">'+speeds.map((x,i)=>chip('rate'+i,speed(x),Math.abs(s.rate)===x)).join('')+'</div><div class="chips">'+chip('reverse','Pozpátku',s.rate<0)+chip('play',s.play?'Pozastavit':'Spustit')+'</div>');break
  case 'settings':case 'layers':panel(id,'Zobrazení',row('overview','Celá soustava','Pohled shora na oběžné dráhy','Orbit')+row('trails','Dráhy v celkovém pohledu',s.trails?'Zobrazené':'Skryté',s.trails?'Check':'Plus')+row('labels','Popisky v celkovém pohledu',s.labels?'Zobrazené':'Skryté',s.labels?'Check':'Plus')+'<label>Expozice</label><input type="range" id="ex" min=".25" max="2" step=".05" value="'+s.exposure+'"><h3>Rozlišení</h3><div class="chips">'+[.65,1,1.5].map((x,i)=>chip('quality'+x,['Úsporné','Běžné','Vysoké'][i],x===s.quality)).join('')+'</div><p>Táhnutím otáčíte, dvěma prsty nebo kolečkem měníte vzdálenost. Skryté panely vrátíte klepnutím. Mezerník zastaví čas, K otevře hledání.</p>'+row('sources','Zdroje a přesnost','Použité licence a omezení','Info'))
  $('#ex').oninput=e=>{s.exposure=+e.target.value;refresh()};break
@@ -113,7 +114,7 @@ export function openPanel(id){
  }
 }
 export function act(a){
- if(a.startsWith('go'))return select(+a.slice(2))
+ if(a==='gps')return; if(a.startsWith('go'))return select(+a.slice(2))
  if(a.startsWith('rate')){s.rate=Math.sign(s.rate)*speeds[+a.slice(4)];s.play=true;closePanel();return}
  if(a.startsWith('quality')){s.quality=+a.slice(7);size();openPanel('settings');return}
  switch(a){
@@ -128,7 +129,7 @@ export function act(a){
  case 'reset':reset();break
  case 'in':zoom(.64);break
  case 'out':zoom(1.7);break
- case 'overview':select(0,true,2120);s.tilt=1.28;break
+ case 'overview':case 'inner':select(0,false,(a==='inner'?323:6100)*(mobile()?1.33:1));s.tilt=1.28;break
  case 'trails':case 'labels':s[a]=!s[a];openPanel('settings');break
  default:if(!extraClick(a))openPanel(a);return
  }
@@ -161,7 +162,7 @@ function frame(now){
  dirty=false
  if(s.view==='body')renderSpace(fly(shot(),now))
  else renderExtra(now)
- count++
+ if(!s.first)s.first=performance.now();count++
  }
  if(now-uiTime>190){tickUI();uiTime=now}
  if(now-start>=1100){fps=count*1000/(now-start);count=0;start=now;window.ready=true}

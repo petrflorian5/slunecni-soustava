@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {V,rad,pi,clamp,read,renderer,geometry,model,bar,drawMap} from './core'
+import {V,rad,pi,clamp,random,read,renderer,geometry,model,bar,drawMap} from './core'
 import {state as s,bodies as B,sphere,fmt,position,day,up,orient,rel,sample,dist,AU,axis} from './data'
 import {$,panel,btn,row,pair,chip,hour,dateString,dateTime,toast,refresh,closePanel,reset,update,icon,mobile} from './main'
 import {local,land,sun,camera} from './eagle'
@@ -10,9 +10,9 @@ export const missions=[
  ['Apollo 11','Saturn V · Columbia a Eagle',[
  ['1969-07-16 13:32','Start z rampy 39A'],['1969-07-16 13:44','Parkovací dráha'],['1969-07-16 16:22','Odlet k Měsíci'],['1969-07-19 17:21','Navedení na oběžnou dráhu'],['1969-07-20 17:44','Oddělení modulu Eagle'],['1969-07-20 20:17:40','Přistání v Moři klidu'],['1969-07-21 02:56','První krok'],['1969-07-21 03:15','Aldrin na povrchu'],['1969-07-21 17:54','Vzlet z Měsíce'],['1969-07-21 21:35','Spojení s Columbií'],['1969-07-22 04:55','Návrat k Zemi'],['1969-07-24 16:50:35','Přistání v Tichém oceánu']]],
  ['Artemis II','SLS · Orion Integrity',[
- ['2026-04-01 22:35:12','Start z rampy 39B'],['2026-04-02 02:00','Let na vysoké dráze'],['2026-04-02 23:49','Průlet perigeem'],['2026-04-03 00:00','Směr Měsíc'],['2026-04-06 17:56','Překonání rekordu Apolla 13'],['2026-04-06 22:46','Začátek ztráty spojení'],['2026-04-06 22:59','Nejblíže Měsíci'],['2026-04-06 23:02','Nejdále od Země'],['2026-04-06 23:24','Obnovení spojení'],['2026-04-07 02:00','Zatmění Slunce'],['2026-04-11 00:07:27','Přistání v Tichém oceánu']]],
+ ['2026-04-01 22:35:12','Start z rampy 39B'],['2026-04-02 02:00','Let na vysoké dráze'],['2026-04-02 23:49','Průlet perigeem'],['2026-04-03 00:00','Směr Měsíc'],['2026-04-06 17:56','Překonání rekordu Apolla 13'],['2026-04-06 22:46','Začátek ztráty spojení'],['2026-04-06 23:00:40','Nejblíže Měsíci'],['2026-04-06 23:04:39','Nejdále od Země'],['2026-04-06 23:24','Obnovení spojení'],['2026-04-07 02:00','Zatmění Slunce'],['2026-04-11 00:07:27','Přistání v Tichém oceánu']]],
  ['Voyager 1','Jupiter, Saturn a mezihvězdný prostor',[
- ['1977-09-05 12:56','Start z mysu Canaveral'],['1979-03-05 12:04','Průlet u Jupiteru'],['1980-11-12 23:46','Průlet u Saturnu'],['1990-02-14 04:48','Bleděmodrá tečka'],['2012-08-25 12:00','Překročení heliopauzy']]],
+ ['1977-09-05 12:56','Start z mysu Canaveral'],['1979-03-05 12:04:36','Průlet u Jupiteru'],['1980-11-12 23:46','Průlet u Saturnu'],['1990-02-14 04:48','Bleděmodrá tečka'],['2012-08-25 12:00','Překročení heliopauzy']]],
  ['Voyager 2','Velká cesta ke čtyřem obrům',[
  ['1977-08-20 14:29','Start z mysu Canaveral'],['1979-07-09 22:29','Průlet u Jupiteru'],['1981-08-26 03:24','Průlet u Saturnu'],['1986-01-24 17:59','Průlet u Uranu'],['1989-08-25 03:56','Průlet u Neptunu'],['2018-11-05 12:00','Překročení heliopauzy']]],
  ['ISS','Mezinárodní vesmírná stanice',[]]
@@ -109,12 +109,12 @@ export function eventPanel(i){
  const m=missions[i];panel('missions',m.n,'<p>'+m.desc+' · '+(i===0?'Rekonstrukce podle časů událostí. Dráha je schematická.':i===1?'JPL Horizons od 2. 4. 02:00 do 10. 4. 22:58 UTC, krajní úseky jsou modelované.':'JPL Horizons s interpolací. První hodiny letu jsou odhad.')+'</p>'+m.a.map(([t,n],j)=>row('jump'+i+'_'+j,n,dateTime(t),'ChevronRight')).join('')+row('missions','Všechny mise','','ArrowLeft'))
 }
 export function openMission(i,j=0,instant=false){
- mIndex=i;let m=missions[i],a=m.a
+ mIndex=i;overview=false;let m=missions[i],a=m.a
  reset();s.view='mission';s.t=i===4?Date.now():a[j][0];s.rate=i===4?1:i>=2?86400:j?600:1;s.play=i===4
  s.focus=i===4?3:9;flight=0
  $('#space').hidden=false;$('#sky').hidden=true;$('#compare').hidden=true
  closePanel();prepare()
- if(i===4){$('#status').innerHTML='<h2>ISS</h2><p id="tele"></p><div class="chips">'+chip('iss','Přelety a TLE')+'</div>';return}
+ if(i===4){$('#timeline').hidden=true;$('#status').innerHTML='<h2>ISS</h2><p id="tele"></p><div class="chips">'+chip('iss','Přelety a TLE')+'</div>';return}
  $('#status').innerHTML='<h2>'+m.n+'</h2><p id="tele"></p><div class="chips">'+chip('events'+i,'Události')+chip('chase','Loď / oběžná dráha')+'</div>'
  let strip=$('#timeline');strip.hidden=false;strip.innerHTML=btn('prev','ChevronLeft','Předchozí událost')+'<div><div class="row"><b id="event"></b><small>'+m.n+'</small></div><input id="scrub" type="range" min="0" max="1000000" step="1" value="0" aria-label="Časová osa"></div>'+btn('next','ChevronRight','Další událost')
  $('#scrub').oninput=e=>{s.t=a[0][0]+(a.at(-1)[0]-a[0][0])*e.target.value/1e6;s.play=false;update()}
@@ -136,8 +136,9 @@ export function stepMission(){
  let j=a.findLastIndex(([u])=>t>=u)
  $('#event').textContent=a[j][1];$('#scrub').value=1e6*(t-a[0][0])/(a.at(-1)[0]-a[0][0])
 }
+let backdrop,blender
 function localView(now){
- let aim=V(0,3,0),d=14.5*s.zoom,angle=.245+s.yaw,elev=clamp(-.08+s.tilt,-.19,1.56)
+ let aim=V(0,3,0),d=14.5*s.zoom*(mobile()&&!flight?1.37:1),angle=.245+s.yaw,elev=clamp(-.08+s.tilt,-.19,1.56)
  if(flight){
  if(!localStart&&landReady)localStart=now
  let u=clamp((now-localStart)/(flight===2?25000:4700)),f=clamp(u*1.6),a=clamp((u-.69)/.31);a=a*a*(3-2*a)
@@ -145,39 +146,85 @@ function localView(now){
  if(flight===2){d*=Math.exp((1-f*f*(3-2*f))*Math.log(7e12/14.5));elev+=1.17*(1-f)}
  let k=flight===2?a:u*u*(3-2*u)
  d*=Math.exp(k*Math.log(.116/14.5));angle=angle*(1-k)+s.yaw*k;elev=elev*(1-k)+s.tilt*k
- aim.lerp(V(.44,4.02,1.931),k)
- if(flight===1&&u===1){}else if(u<1)refresh()
+ aim.lerp(V(.44,4.0289,1.931),k)
+ if(u<1)refresh()
  }
+ elev=clamp(elev+clamp(Math.log(d/15)/6)*.72,-.18,1.53)
+ if(s.view==='test'){d=mobile()?31:21;elev=-.07;angle=.05+s.yaw}
  let dir=V(Math.sin(angle)*Math.cos(elev),Math.sin(elev),Math.cos(angle)*Math.cos(elev))
  let eye=aim.clone().addScaledVector(dir,d);eye.y=Math.max(.22,eye.y)
  let normal=site(s.t),origin=position(9,s.t).addScaledVector(normal,1737.4),l=origin.clone().negate().normalize(),east=l.clone().addScaledVector(normal,-normal.dot(l)).normalize(),z=V().crossVectors(east,normal)
  let basis=new T.Matrix4().makeBasis(east,normal,z)
  let world=x=>x.clone().applyMatrix4(basis).multiplyScalar(.001).add(origin)
- let p={from:world(eye),aim:world(aim),top:normal,fov:42,x:0,y:mobile()?-.04:0,i:9,dark:true}
- if(d>440||!landReady){renderSpace(p);return}
- camera.aspect=innerWidth/innerHeight;camera.position.copy(eye);camera.near=Math.max(.001,d*.0006);camera.far=4000;camera.lookAt(aim);camera.setViewOffset(innerWidth,innerHeight,0,-p.y*innerHeight,innerWidth,innerHeight)
+ let p={from:world(eye),aim:world(aim),top:normal,fov:42,x:s.view==="test"&&!mobile()?-.105:0,y:mobile()?-.04:0,i:9,dark:true}
+ if(d>750||!landReady){renderSpace(p);return}
+ if(d>135){
+ let w=renderer.domElement.width,h=renderer.domElement.height
+ if(!backdrop){
+ backdrop=new T.WebGLRenderTarget(w,h)
+ blender=new T.Scene()
+ let quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{picture:{value:backdrop.texture},weight:{value:1}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D picture;varying vec2 v;uniform float weight;void main(){gl_FragColor=vec4(texture2D(picture,v).rgb,weight);}',transparent:true,depthTest:false,depthWrite:false}))
+ quad.frustumCulled=false;blender.add(quad)
+ }
+ backdrop.setSize(w,h);renderer.setRenderTarget(backdrop);renderSpace(p);renderer.setRenderTarget(null)
+ blender.children[0].material.uniforms.weight.value=clamp(Math.log(d/135)/Math.log(750/135))
+ }
+ camera.aspect=innerWidth/innerHeight;camera.position.copy(eye);camera.near=Math.max(.001,d*.0006);camera.far=4000;camera.lookAt(aim);camera.setViewOffset(innerWidth,innerHeight,-p.x*innerWidth,-p.y*innerHeight,innerWidth,innerHeight)
  sun.position.set(45,Math.max(2,45*l.dot(normal)), -7)
  renderer.shadowMap.autoUpdate=false
  if(!sun.shadow.map||Math.abs((local.userData.light||0)-sun.position.y)>.2){renderer.shadowMap.needsUpdate=true;local.userData.light=sun.position.y}
  renderer.render(local,camera)
+ if(d>135){renderer.autoClear=false;renderer.render(blender,camera);renderer.autoClear=true}
 }
+function createRange(){
+ let g=new T.Group()
+ let sky=new T.Mesh(new T.SphereGeometry(16000,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{L:{value:V(0,1,0)},alt:{value:0}},vertexShader:`varying vec3 dir;void main(){ dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 dir;uniform vec3 L;uniform float alt;
+ void main(){vec3 v=normalize(dir);float h=max(.0,v.y);float m=max(0.,dot(v,L));vec3 zenith=mix(vec3(.135,.299,.54),vec3(.02,.041,.087),alt);
+ vec3 c=mix(zenith,vec3(.84,.898,.974),exp(-h*5.2)) + vec3(1.,.86,.63)*(.22*pow(m,9.)+pow(m,125.)*.6+smoothstep(.99998,.999995,m));
+ gl_FragColor=vec4(c,1.);}`}))
+ g.add(sky)
+ let rng=random(350)
+ let mat=drawMap(1024,1024,(c,w,h)=>{
+ c.fillStyle='#777b58';c.fillRect(0,0,w,h)
+ for(let i=0;i<32000;i++){c.fillStyle=rng()>.5?'#bec17d44':'#26342038';c.fillRect(rng()*w,rng()*w,1+rng()*7,1+rng()*4)}
+ c.fillStyle='#4b6982';c.fillRect(0,0,180,h);c.fillRect(0,40,340,270)
+ c.strokeStyle='#96918a';c.lineWidth=7;c.beginPath();c.moveTo(506,1024);c.lineTo(506,467);c.lineTo(640,398);c.lineTo(1024,398);c.stroke()
+ c.fillStyle='#898279';c.fillRect(433,452,158,123)
+ for(let i=0;i<31;i++){let x=rng()*110+435,z=rng()*109+460;c.fillStyle='#3637384f';c.fillRect(x+4,z+3,7,5);c.fillStyle='#ccc7c1';c.fillRect(x,z,7,5)}
+ c.fillStyle='#989494';c.fillRect(480,480,64,64)
+ })
+ mat.colorSpace=T.SRGBColorSpace
+ let terrain=geometry(g,new T.PlaneGeometry(6000,6000),new T.MeshStandardMaterial({map:mat}),0,-3);terrain.rotation.x=-pi/2
+ geometry(g,new T.CylinderGeometry(106,132,9,12),0x6f6f65,0,-1).receiveShadow=true
+ for(let j=0;j<5;j++){
+ let a=j*1.25,dx=Math.sin(a)*179,z=Math.cos(a)*179
+ geometry(g,new T.CylinderGeometry(9,9,13,28),0xb2b0af,dx,6,z)
+ geometry(g,new T.SphereGeometry(9,24,16),0xbebdbc,dx,12,z).scale.y=.38}
+ let plume=drawMap(64,64,c=>{let gr=c.createRadialGradient(32,32,3,32,32,32)
+ gr.addColorStop(0,'#fffaefee');gr.addColorStop(.6,'#e1dbcea1');gr.addColorStop(1,'#c7c3b800');c.fillStyle=gr;c.fillRect(0,0,64,64)})
+ let puffs=new T.Group();g.add(puffs)
+ for(let j=0;j<85;j++){let v=new T.Sprite(new T.SpriteMaterial({map:plume,transparent:true,opacity:.6,depthWrite:false}));v.userData={a:rng()*pi*2,h:rng(),r:rng()};puffs.add(v)}
+ g.userData={sky,puffs};return g
+}
+let rangeModel
+
 export function shipView(i,t,focus,orbit=false){
  let dest=position(focus,t),shipPos=trajectory(i,t),to=shipPos.clone().sub(dest),range=to.length(),r=B[focus].r
  let launch=i<2&&(t-missions[i].a[0][0])<155000
  let key=i===4?'iss':i>=2?'voy':launch?i?'sls':'saturnv':i?'orion':'csm'
  if(!ships[key])ship(key)
  let outward=to.normalize(),right=up.clone().cross(outward).normalize(),realUp=V().crossVectors(outward,right)
- let a=s.yaw+(launch?1.62:.28),e=clamp(s.tilt+(launch?.13:.04),-1.42,1.42)
+ let a=s.yaw+(launch?1.57:.28),e=clamp(s.tilt+(launch?.13:.04),-1.42,1.42)
  let camDir=outward.clone().multiplyScalar(Math.cos(a)).addScaledVector(right,Math.sin(a)).multiplyScalar(Math.cos(e)).addScaledVector(realUp,Math.sin(e))
- let d=[.028,.051,.035,.035,.27][i]*s.zoom
- if(launch)d=.29*s.zoom
+ let d=[.028,.060,.035,.035,.27][i]*s.zoom
+ if(launch)d=.349*s.zoom*(mobile()?1.12:1)
  let aim=shipPos.clone(),top=realUp,fov=36
  if(orbit){
  d=Math.max(range*2.35,r*4.4)*s.zoom;aim.lerp(dest,.48)
  camDir=right.clone().applyAxisAngle(realUp,s.yaw-.22).applyAxisAngle(outward,s.tilt)
  }else if(!launch&&range>r*6&&range<r*500)fov=clamp(580*r/range,5,36)
  else if(!launch&&range<r*1.4)camDir.applyAxisAngle(realUp,.94)
- if(launch)top=outward
+ if(launch){top=outward;camDir.copy(V(.52,.12,.87)).normalize().applyAxisAngle(up,s.yaw)}
  let p={from:aim.clone().addScaledVector(camDir,d),aim,top,fov,x:0,y:-.04,i:focus}
  renderSpace(p)
  let m=ships[key]
@@ -195,16 +242,37 @@ export function shipView(i,t,focus,orbit=false){
  m.userData.pad.position.y=-1.85*elapsed*elapsed
  m.userData.flame.visible=elapsed>.01
  m.userData.flame.scale.set(1+elapsed/36,1+elapsed/51,1+elapsed/36)
- }else{m.rotation.set(.32,i===4?t/1e6:.62,.17)}
- light.position.copy(shipPos).normalize().negate();lens.position.copy(camDir).multiplyScalar(d*1e3*36/fov)
- lens.fov=fov;lens.aspect=innerWidth/innerHeight;lens.up.copy(top);lens.lookAt(V());lens.updateProjectionMatrix()
+ }else{m.quaternion.copy(cam.quaternion);m.rotateY(i===4?1.18:.64);m.rotateX(.54);m.rotateZ(i===4?-.85:-.33);m.rotateY(s.yaw);m.rotateX(s.tilt)}
+  if(rangeModel)rangeModel.visible=false
+ if(launch){
+ if(!rangeModel){rangeModel=createRange();foreground.add(rangeModel)}
+ rangeModel.visible=true
+ let sec=(t-missions[i].a[0][0])/1000,altitude=sec*sec*1.84
+ rangeModel.position.y=-altitude-(i?49:55)-6
+ let {sky,puffs}=rangeModel.userData;sky.position.y=altitude
+ sky.material.uniforms.alt.value=clamp(altitude/20000)
+ let L=position(3,t).negate().normalize()
+ light.position.set(L.dot(right),Math.max(.18,L.dot(outward)),L.dot(realUp))
+ sky.material.uniforms.L.value.copy(light.position).normalize()
+ for(let p of puffs.children){
+ let {h,a,r}=p.userData,elapsed=Math.max(0,sec-h*4)
+ let k=(.38+.62*r)*Math.min(220,elapsed*12)
+ p.position.set(Math.sin(a)*k,h*k*.43+4,Math.cos(a)*k)
+ p.scale.setScalar(Math.min(95,k*1.32));p.visible=k>0
+ }
+ m.quaternion.identity();m.userData.pad.position.y=-altitude
+ camDir.set(Math.sin(.56+s.yaw)*Math.cos(e),Math.sin(e),Math.cos(.56+s.yaw)*Math.cos(e))
+ top=up
+ }else light.position.copy(shipPos).normalize().negate()
+ lens.position.copy(camDir).multiplyScalar(d*1e3*36/fov)
+ lens.fov=fov;lens.aspect=innerWidth/innerHeight;lens.up.copy(top);lens.lookAt(V());lens.setViewOffset(innerWidth,innerHeight,0,(launch?.085:.04)*innerHeight,innerWidth,innerHeight)
  renderer.autoClear=false;renderer.clearDepth();renderer.render(foreground,lens);renderer.autoClear=true
 }
 let overview=false
 export function chase(){overview=!overview;reset()}
 export function renderMission(now){
  let t=s.t,i=mIndex,a=missions[i].a
- if(s.view==='local'||i===0&&t>=a[5][0]&&t<a[8][0]){localView(now);if($('#tele'))$('#tele').textContent='Moře klidu · rekonstrukce';return}
+ if(s.view==='local'||s.view==='test'||i===0&&t>=a[5][0]&&t<a[8][0]){localView(now);if($('#tele'))$('#tele').textContent='Moře klidu · rekonstrukce';return}
  let focus=3,tele=''
  let pos=trajectory(i,t)
  if(i===4){let iss=trackISS(t);tele=iss?fmt(iss.lat,2)+'° / '+fmt(iss.lon,2)+'° · '+fmt(iss.alt,1)+' km':'Neplatná poloha'
