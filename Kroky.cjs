@@ -127,6 +127,53 @@ async function run() {
             .then((x) => x.slice(0, 115)),
         )
       }
+      if (step === 3) {
+        await jump(393855)
+        await page.waitForFunction(() => window.evaState?.()?.[0], null, {
+          timeout: 60000,
+        })
+        await shot('neil')
+        for (let [t, n] of [
+          [393854, 0],
+          [393855, 1],
+          [394996, 2],
+          [395560, 3],
+          [396583, 4],
+          [399342, 5],
+          [399837, 6],
+          [401953, 7],
+          [447722, 8],
+          [393855, 1],
+        ]) {
+          const v = await page.evaluate((t) => evaState(t), t)
+          assert.ok(
+            v
+              .slice(0, 6)
+              .every((a, i) => a === (i < 2 ? n < 7 && n > i : n > i)),
+          )
+          if (n !== 6 && n !== 8 && n !== 4 && n !== 1) continue
+          await page.evaluate((t) => {
+            app.s.t = Date.parse('1969-07-16T13:32Z') + t * 1000
+            app.refresh()
+          }, t)
+          await page.waitForFunction(
+            (n) => {
+              let v = evaState()
+              return v
+                ?.slice(0, 6)
+                .every((a, i) => a === (i < 2 ? n < 7 && n > i : n > i))
+            },
+            n,
+            { timeout: 60000 },
+          )
+          const state = await page.evaluate(() => evaState())
+          assert.equal(
+            state[6],
+            n === 0 ? 0 : n === 1 ? 1 : n >= 5 ? 104 : state[6],
+          )
+          if (n === 4 || n === 6 || n === 8) await shot('eva' + n)
+        }
+      }
       if (step === 2) {
         await jump(369185)
         await page

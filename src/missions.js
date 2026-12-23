@@ -1,4 +1,5 @@
-import { localPath } from './terrain'
+import { steps, evaCamera } from './eva'
+import { localPath, height } from './terrain'
 import { longitude, siteLat, siteLon } from './lunar'
 import {
   lunarStack,
@@ -76,8 +77,8 @@ export const missions = [
       ['1969-07-19 17:21', 'Navedení na oběžnou dráhu'],
       ['1969-07-20 17:44', 'Oddělení modulu Eagle'],
       ['1969-07-20 20:17:40', 'Přistání v Moři klidu'],
-      ['1969-07-21 02:56', 'První krok'],
-      ['1969-07-21 03:15', 'Aldrin na povrchu'],
+      ['1969-07-21 02:56:15', 'Armstrongův první krok'],
+      ['1969-07-21 03:15:16', 'Aldrin na povrchu'],
       ['1969-07-21 17:54', 'Vzlet z Měsíce'],
       ['1969-07-21 21:35', 'Spojení s Columbií'],
       ['1969-07-22 04:55', 'Návrat k Zemi'],
@@ -134,6 +135,16 @@ for (const f of flybys) missions[f.mission].a[f.planet - 4][0] = f.t
 for (let i = 0; i < 2; i++) {
   const m = missions[i]
   m.base = m.a
+  if (!i)
+    events[i].push(
+      ...[
+        'Čtení pamětní desky',
+        'Vztyčení vlajky',
+        'Seismometr na povrchu',
+        'Laserový odražeč',
+        'Konec výstupu',
+      ].map((name, j) => [steps[j + 2], name]),
+    )
   if (i)
     for (let [r, title] of [
       [1910, 'Oddělení ESM'],
@@ -448,7 +459,7 @@ let backdrop, blender
 function localView(now) {
   let tt = s.view === 'mission' ? (s.t - missions[0].a[0][0]) / 1000 : 394980
   let altitude = lunarHeight(tt)
-  if (landReady) moveEagle(tt, altitude)
+  if (landReady) moveEagle(tt, altitude, s.view !== 'mission')
   else prepare()
 
   let aim = V(0, 3, 0),
@@ -517,6 +528,14 @@ function localView(now) {
     )
     angle += 1.15 * smooth(altitude / 55)
   }
+  const eva = s.view === 'mission' && evaCamera(tt)
+  if (eva) {
+    let [x, y, z, range, yaw, pitch] = eva
+    aim.set(x, y + (landReady ? height(x, z) : 0), z)
+    d = range * s.zoom * (mobile() ? 1.46 : 1)
+    angle = yaw + s.yaw
+    elev = clamp(pitch + s.tilt, -0.19, 1.55)
+  }
   if (s.view === 'test') {
     aim.set(-4.125, -0.84, 2.25)
     d = 38
@@ -545,7 +564,15 @@ function localView(now) {
     top: normal,
     fov: 42,
     x: s.view === 'test' && !mobile() ? -0.105 : 0,
-    y: mobile() ? (s.view === 'test' ? -0.11 : -0.025) : 0,
+    y: eva
+      ? mobile()
+        ? -0.061
+        : -0.112
+      : mobile()
+        ? s.view === 'test'
+          ? -0.11
+          : -0.025
+        : 0,
     i: 9,
     dark: true,
     journey: flight === 2,

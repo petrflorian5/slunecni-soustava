@@ -1,3 +1,4 @@
+import { equipment } from './eva'
 import {
   height,
   survey,
@@ -163,8 +164,8 @@ export async function land() {
     p.setZ(i, 0.095 * Math.sin(20 * x + 3 * y) + 0.028 * f(x * 12, y * 5))
   }
   fg.computeVertexNormals()
-  bar(local, V(-3.6, -0.5, 3), V(-3.6, 2.4, 3), 0.018, 0xaaaaaa)
-  geometry(local, fg, fm, -4.33, 1.96, 3)
+  const pole = bar(local, V(-3.6, -0.5, 3), V(-3.6, 2.4, 3), 0.018, 0xaaaaaa)
+  const cloth = geometry(local, fg, fm, -4.33, 1.96, 3)
   geometry(
     local,
     new T.PlaneGeometry(0.61, 0.32),
@@ -454,6 +455,7 @@ export async function land() {
     opacity: 0.63,
     depthWrite: false,
   })
+  let marks = []
   for (let i = 0; i < 104; i++) {
     let a = (i / 33) * 2.7,
       x = -2 + 2.25 * Math.cos(a) + (i % 2 ? 0.1 : -0.1),
@@ -472,6 +474,7 @@ export async function land() {
       height(x, z) + 0.032,
       z,
     )
+    marks.push(m)
     m.castShadow = false
     m.rotation.order = 'YXZ'
     m.rotation.set(-pi / 2, -a + 0.2 * rng(), 0)
@@ -546,6 +549,7 @@ export async function land() {
   sun.shadow.normalBias = 0.009
   sun.shadow.bias = -0.0001
   rigEagle(lm, man)
+  equipment(local.userData.rig, man, plss, pole, cloth, instrument, marks)
   local.add(sun, new T.HemisphereLight(0xddedff, 0xd7bda2, 0.115))
 }
 
@@ -579,7 +583,7 @@ export function rigEagle(lm, man) {
   local.add(lower, upper, eva)
   local.userData.rig = { lower, upper, eva }
 }
-export function moveEagle(t, h) {
+export function moveEagle(t, h, archive = false) {
   let rig = local.userData.rig
   if (!rig) return
   let { lower, upper, eva } = rig
@@ -587,7 +591,8 @@ export function moveEagle(t, h) {
   recenter(x)
   lower.position.set(t < 369940 ? x : 0, t < 369940 ? h : 0, t < 369940 ? z : 0)
   upper.position.set(x, h, z)
-  eva.visible = t >= 393840
+  eva.visible = archive || t >= 393855
+  rig.walk(t, archive)
   if (h !== rig.last || eva.visible !== rig.shown) local.userData.light = -150
   rig.last = h
   rig.shown = eva.visible
