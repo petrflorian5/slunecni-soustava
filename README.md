@@ -90,3 +90,15 @@ Simulace integruje pohyb v rovině vedené západně přes kráter West, 103 m j
 - [NASA TN D-7143](https://ntrs.nasa.gov/citations/19730011150), veřejná data NASA, str. 7–8. Jmenovitý tah 10 500 lbf, pevná poloha 92,5 % a koncový specifický impuls 305 s. Proměnnou část rozsahu aproximujeme 10–60 %.
 - [Apollo Lunar Surface Journal](https://www.nasa.gov/history/alsj/a11/a11.landing.html), veřejná číselná data NASA. Rychlosti při dotyku ze zprávy o misi byly 1,7 ft/s svisle a 2,1 ft/s doleva. Hra porovnává velikost vodorovné rychlosti bez ohledu na směr.
 - Kontroly fyziky spustí `node Pristani.cjs`. Příkaz `node Kroky.cjs 6` otevře sestavenou aplikaci v Chromiu při šířkách 980 a 390 px.
+
+## Kam přistát?
+
+V simulátoru zvolte **Vybrat místo na mapě** nebo za letu stiskněte G. Klepněte na profil terénu. Klávesnice posouvá cíl šipkami o 10 m, se Shiftem o 1 m. Přerušovaná čára je vypočtený sestup. Oranžový křížek označuje odmítnuté místo a tyrkysový kruh navrhovaný cíl. Tlačítko **Přistát zde** nebo **Přistát vedle** spustí automatický sestup. Ruční zásah do řízení jej ihned zruší.
+
+Počítač hledá až pět vhodných míst v okruhu 190 m od volby. Na každém zkusí až tři profily brzdění, nejdřív s krokem 0,1 s. Perspektivní varianty ověří se stejnou fyzikou a krokem 1/60 s jako při letu. Pro první dosažitelné místo vybere ověřenou variantu s největší rezervou. Po potvrzení letí pomocí regulátoru, který podle aktuálního stavu řídí tah a náklon. Při zásahu člověka už předpověď neplatí. Jde o vlastní algoritmus pro model, nikoli o historický software Apolla. Výsledek souhlasí v rámci simulace. Poloha kamenů i přesnost navigace ve skutečném terénu by byly jiné.
+
+### Ověření nových funkcí
+
+Po sestavení spusťte `node Kroky.cjs N` pro N od 1 do 7. Kontrola používá Chromium se softwarovým WebGL na šířkách 980 a 390 px včetně dotykových událostí v kroku 7. Zahrnuje polohy obou lodí vůči Měsíci, průlety Voyagerů, referenční výpočet ISS, přenesená data a chyby konzole. Test filmů projde každou osu po 6 000 krocích po 0,1 s. Délka se ověřuje výpočtem, ne měřením přehrávání na fyzickém telefonu. Příkaz `node Pristani.cjs` ověří fyziku a také reprodukovatelnost předpovědí při různých obtížnostech.
+
+[Volba cíle](docs/volba-cile.jpg) · [Prach nad povrchem](docs/prach.jpg) · [Vyhodnocení přistání na 390 px](docs/dosednuti.jpg)

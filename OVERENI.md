@@ -1,5 +1,7 @@
 # Ověření misí
 
+Původní protokol zachycuje verzi 32b9717. Novější testy včetně simulátoru popisuje [aktuální postup ověření](README.md#ověření-nových-funkcí). Panel se nyní jmenuje Srovnání.
+
 [Spustit Sluneční soustavu](https://petrflorian5.github.io/slunecni-soustava/) · [Prameny, licence a metody výpočtů](README.md#prameny-a-práva)
 
 Z původních dvanácti zkoušek zůstalo zachováno pořadí i ovládání. Přibylo pět průletů. Z celkových sedmnácti zkoušek devět splnilo kritérium, čtyři ho nesplnily a u čtyř zůstala přesná shoda neověřená. U fotografií hodnotím shodu záběru. U číselných zkoušek hodnotím vypočtenou veličinu podle zadání.

@@ -18,6 +18,7 @@ async function run() {
     let page = await browser.newPage({
       viewport: { width: 980, height: 660 },
       deviceScaleFactor: 0.8,
+      hasTouch: step === 7,
     })
     const base = 'https://example.test/slunecni-soustava/'
     const seen = new Set()
@@ -125,6 +126,59 @@ async function run() {
             .locator('#status')
             .innerText()
             .then((x) => x.slice(0, 115)),
+        )
+      }
+      if (step === 7) {
+        await act('landing')
+        await page.waitForSelector('[data-op=start]', { timeout: 80000 })
+        await page.locator('.brief [data-op=aim]').tap({ timeout: 60000 })
+        const chart = page.locator('#choices')
+        const { x, y, width: w, height: h } = await chart.boundingBox()
+        const choose = (f) => page.touchscreen.tap(x + w * f, y + h * 0.71)
+        await choose(0.718)
+        await shot('avoid')
+        assert.match(await page.locator('#verdict').innerText(), /West.*posun/)
+        await choose(0.37)
+        await shot('goal')
+        const predicted = await page.locator('#verdict').innerText()
+        console.log(predicted)
+        const fuel = predicted.match(/zbude (\d+) kg/)[1]
+        await page.evaluate(() => {
+          document.querySelector('[data-op=follow]').click()
+          for (let j = 0; j < 800; j++) app.flightStep(0.2)
+        })
+        await shot('guided')
+        assert.equal(await page.locator('#dial3').innerText(), fuel)
+        assert.match(
+          await page.locator('.brief').innerText(),
+          /Automatické přistání/,
+        )
+        await page.evaluate(() => {
+          document.querySelector('[data-op=retry]').click()
+          window.dispatchEvent(
+            new KeyboardEvent('keydown', { code: 'KeyG', key: 'g' }),
+          )
+          document.querySelector('[data-op=follow]').click()
+          for (let j = 0; j < 30; j++) app.flightStep(0.2)
+        })
+        await page.waitForFunction(
+          () =>
+            document.querySelector('#advice').textContent.includes('Autopilot'),
+          null,
+          { timeout: 60000 },
+        )
+        const pad = await page.locator('[data-control=right]').boundingBox()
+        await page.touchscreen.tap(pad.x + 8, pad.y + 8)
+        await page.waitForFunction(
+          () =>
+            !document
+              .querySelector('#advice')
+              .textContent.includes('Autopilot'),
+          null,
+          { timeout: 60000 },
+        )
+        await page.evaluate(() =>
+          document.querySelector('#pilot [data-op=leave]').click(),
         )
       }
       if (step === 6) {

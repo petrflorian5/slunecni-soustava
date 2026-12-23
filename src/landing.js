@@ -1,3 +1,5 @@
+import { steer, solve } from './guidance'
+let missionPlan, preview, span, origin
 import { pilotedSurface } from './terrain'
 import * as T from 'three'
 import { clamp, drawMap, renderer, V, random } from './core'
@@ -87,15 +89,19 @@ function instruments() {
       )
       .join('') +
     '</div><div class="tank"><i></i></div><div class="aux"><span id="seconds"></span><span id="angle"></span><span id="power"></span></div></div>' +
-    '<div id="airDust"></div><div class="console"><div id="advice"></div><canvas id="scope" width="1200" height="166"></canvas><div class="handles">' +
+    '<div id="airDust"></div><div class="console"><div class="adviceWrap"><div id="advice"></div><button data-op="aim" title="Vybrat místo · G">Vybrat místo</button></div><canvas id="scope" width="1200" height="166"></canvas><div class="handles">' +
     control('left', '←', 'Náklon vlevo') +
     control('right', '→', 'Náklon vpravo') +
     control('brake', 'Brzdit', 'Brzdit · mezerník') +
     control('trim', 'Vis', 'Vis · Shift') +
     control('down', '↓', 'Ubrat tah') +
     control('up', '↑', 'Přidat tah') +
-    '</div></div><div class="brief glass"></div>'
+    '</div></div><div class="brief glass"></div><div class="routePlan glass" hidden><div class="eyebrow">Výpočet dráhy · pauza</div><h2>Kam přistát?</h2><p>Klepněte na profil terénu. Oranžovým místům se Eagle vyhne.</p><canvas id="choices" tabindex="0" role="slider" aria-label="Místo přistání, šipkami posunout" width="1000" height="336"></canvas><div id="verdict" aria-live="polite"></div><div class="planButtons"><button data-op="manual">Ručně</button><button data-op="follow" class="ignite">Přistát zde</button></div></div>'
   document.body.append(display)
+  $('#choices').onclick = (e) => {
+    const b = e.currentTarget.getBoundingClientRect()
+    search(origin + ((e.clientX - b.left) / b.width) * span)
+  }
   display.onclick = (e) => {
     const b = e.target.closest('button')
     if (!b) return
@@ -106,6 +112,12 @@ function instruments() {
     const op = b.dataset.op
     if (op === 'leave') leave()
     if (!q) return
+    if (op === 'aim') aim()
+    if (op === 'follow') follow()
+    if (op === 'manual') {
+      missionPlan = null
+      state('run')
+    }
     if (op === 'start') state('run')
     if (op === 'retry') restart('run')
     if (op === 'menu') restart('ready')
@@ -126,8 +138,10 @@ function instruments() {
 }
 function setKey(k, on) {
   if (mode !== 'run') return
-  if (on) keys.add(k)
-  else keys.delete(k)
+  if (on) {
+    missionPlan = null
+    keys.add(k)
+  } else keys.delete(k)
   $('[data-control="' + k + '"]').classList.toggle('pressed', on)
 }
 function state(m) {
@@ -137,7 +151,8 @@ function state(m) {
     .forEach((b) => b.classList.remove('pressed'))
   mode = m
   const panel = $('.brief')
-  panel.hidden = m === 'run'
+  panel.hidden = m === 'run' || m === 'plan'
+  $('.routePlan').hidden = m !== 'plan'
   display.dataset.mode = m
   $('[data-op=pause]').innerHTML = icon(m === 'run' ? 'Pause' : 'Play')
   $('[data-op=pause]').disabled = !['run', 'paused'].includes(m)
@@ -176,6 +191,7 @@ function state(m) {
       limits[level] +
       '</small><small class="bindings">← → náklon · ↑ ↓ tah · mezerník brzda · P pauza</small>' +
       action('start', 'Převzít řízení  →') +
+      '<button class="choose" data-op="aim">Vybrat místo na mapě</button>' +
       '<small>Terén LROC · let a balvany jsou odhad</small>'
   if (m === 'paused')
     panel.innerHTML =
@@ -187,6 +203,7 @@ function state(m) {
       limits[level] +
       '</small><p>Brzdit ruší pohyb do strany. Vis ovládá svislý tah. Po uvolnění šipek trysky modul narovnají.</p>' +
       action('start', 'Pokračovat') +
+      '<button class="choose" data-op="aim">Vybrat místo na mapě</button>' +
       more
   if (m === 'done') {
     const result = q.done
@@ -202,7 +219,11 @@ function state(m) {
         ? '<p>Vraťte se do pásu dlouhého 1,86 km.</p>'
         : '<p>' +
           (result.ok
-            ? 'Bezpečně na povrchu. Zbývá ' + fmt(q.fuel) + ' kg paliva.'
+            ? missionPlan
+              ? 'Automatické přistání · odchylka od cíle ' +
+                fmt(Math.abs(q.x - missionPlan.target), 2) +
+                ' m v simulaci.'
+              : 'Bezpečně na povrchu. Zbývá ' + fmt(q.fuel) + ' kg paliva.'
             : 'Příště dodržte limity a zvolte rovný povrch bez balvanů.') +
           '</p><div class="compareFlight"><span>Dotyk</span><b>Váš let</b><span>Armstrong</span><span>Svisle</span><b>' +
           fmt(Math.abs(q.vy), 2) +
@@ -223,6 +244,7 @@ function pause() {
     state(mode === 'run' ? 'paused' : 'run')
 }
 function restart(m) {
+  missionPlan = preview = null
   q = initial(level, ground)
   elapsed = 0
   threshold = 60
@@ -269,6 +291,31 @@ function leave() {
 }
 window.addEventListener('keydown', (e) => {
   if (!display) return
+  if (mode === 'plan') {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      state('run')
+      return
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault()
+      search(
+        preview.requested +
+          (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 1 : 10),
+      )
+      return
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      follow()
+      return
+    }
+  }
+  if (!e.repeat && e.code === 'KeyG' && q && !q.done) {
+    aim()
+    return
+  }
   if (e.key === 'Escape') {
     leave()
     return
@@ -301,7 +348,12 @@ export function flightStep(dt) {
   elapsed += Math.min(0.2, dt)
   const delta = 1 / 60
   while (elapsed >= delta && !q.done) {
-    integrate(q, delta, command(q, keys, delta), ground)
+    if (missionPlan) {
+      const order = steer(q, missionPlan)
+      integrate(q, delta, order, ground)
+      q.velocity = q.vy
+      q.lever = q.thrust
+    } else integrate(q, delta, command(q, keys, delta), ground)
     elapsed -= delta
   }
   if (threshold && reserve(q.fuel) <= threshold) {
@@ -375,6 +427,12 @@ function scope() {
     c.fillStyle = '#ffc49c'
     c.fillText('WEST', px(558) - 38, py(ground(558)) - 30)
   }
+  if (missionPlan) {
+    const future = missionPlan.trail.slice(
+      Math.floor((q.age - missionPlan.started) / 0.8),
+    )
+    drawArc(c, missionPlan, px, py, [[q.x, q.y], ...future])
+  }
   let cy = Math.max(15, py(q.y))
   c.setLineDash([6, 7])
   c.strokeStyle = '#fffb'
@@ -433,7 +491,14 @@ function drawDials() {
                   ? 'Rovný povrch · dosedněte zlehka'
                   : 'Rovný povrch pod modulem',
   )
-  scope()
+  if (missionPlan && !q.done)
+    put(
+      '#advice',
+      'Autopilot · ' +
+        fmt(Math.max(0, missionPlan.end.age - q.age)) +
+        ' s do dotyku',
+    )
+  if (mode === 'run') scope()
 }
 export function renderLanding() {
   if (!q) return
@@ -501,4 +566,160 @@ export function renderLanding() {
   if (sun.castShadow) renderer.shadowMap.needsUpdate = true
   renderer.render(local, camera)
   drawDials()
+}
+
+function aim() {
+  state('plan')
+  const lead = Math.max(0, -q.vx) * clamp(q.h / 2, 5, 36)
+  span = clamp(128 + lead * 1.12 + q.h * 1.13, 160, 1030)
+  origin = clamp(q.x - span * (q.vx < -2 ? 0.889 : 0.55), -927, 927 - span)
+  const preferred =
+    missionPlan?.target ??
+    q.x - Math.max(0, -q.vx) * (1.55 + Math.abs(q.vx) / 1.08) - 0.22 * lead
+  search(preferred)
+  $('#choices').focus({ preventScroll: true })
+}
+function follow() {
+  if (!preview?.end) return
+  missionPlan = preview
+  missionPlan.started = q.age
+  state('run')
+}
+function drawArc(c, p, px, py, trail) {
+  c.save()
+  c.beginPath()
+  c.strokeStyle = '#bcfff7'
+  c.lineWidth = 4
+  c.setLineDash([11, 9])
+  for (let [x, y] of trail) c.lineTo(px(x), py(y))
+  c.stroke()
+  c.setLineDash([])
+  c.translate(px(p.target), py(p.altitude))
+  c.strokeStyle = '#8effdf'
+  c.fillStyle = '#063134'
+  c.lineWidth = 5
+  c.beginPath()
+  c.arc(0, 0, 14, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  c.fillStyle = c.strokeStyle
+  c.fillRect(-5, -5, 10, 10)
+  c.restore()
+}
+function search(x) {
+  const canvas = $('#choices'),
+    c = canvas.getContext('2d')
+  const min = Math.ceil(origin + span * 0.021),
+    max = Math.floor(origin + span * 0.979)
+  const requested = clamp(Math.round(x), min, max)
+  for (let [name, v] of [
+    ['min', min],
+    ['max', max],
+    ['now', requested],
+  ])
+    canvas.setAttribute('aria-value' + name, v)
+  preview = solve(q, requested, ground)
+  const { target, end, blocked } = preview
+  const px = (x) => ((x - origin) * 1000) / span
+  const relief = Array.from({ length: 501 }, (_, i) =>
+    ground(origin + (span * i) / 500),
+  )
+  const low = Math.min(...relief) - 2,
+    high = Math.max(
+      18,
+      Math.max(...relief) + 6,
+      q.y,
+      ...(preview.trail || []).map((v) => v[1]),
+    )
+  const py = (y) => 284 - (228 * (y - low)) / (high - low)
+  c.clearRect(0, 0, 1000, 336)
+  c.lineWidth = 2
+  c.strokeStyle = '#d9f9ff15'
+  c.beginPath()
+  for (let i = 0; i < 1000; i += 100) {
+    c.moveTo(i, 0)
+    c.lineTo(i, 336)
+  }
+  for (let i = 0; i < 336; i += 75) {
+    c.moveTo(0, i)
+    c.lineTo(1000, i)
+  }
+  c.stroke()
+  c.fillStyle = '#273949'
+  c.beginPath()
+  for (let i = 0; i < relief.length; i++) c.lineTo(i * 2, py(relief[i]))
+  c.lineTo(1000, 336)
+  c.lineTo(0, 336)
+  c.closePath()
+  c.fill()
+  for (let i = 0; i < 500; i++) {
+    const x = origin + (span * i) / 500
+    const valid =
+      outcome({ ...q, x, pitch: 0, vx: 0, vy: 0 }, ground).ok && x <= 438
+    c.strokeStyle = valid ? '#6bdecf' : '#fd985a'
+    c.lineWidth = 7
+    c.beginPath()
+    c.moveTo(2 * i, py(relief[i]))
+    c.lineTo(2 * i + 2, py(relief[i + 1]))
+    c.stroke()
+  }
+  c.font = '600 29px Arial'
+  c.fillStyle = '#c2d8e6'
+  c.fillText('← ZÁPAD', 17, 39)
+  c.fillText(fmt(span) + ' m', 848, 323)
+  if (px(558) > 75 && px(558) < 900) {
+    c.fillStyle = '#ffbc93'
+    c.fillText('WEST', px(558) - 43, 322)
+  }
+  const shifted = end && target !== requested
+  if (!end || shifted) {
+    c.strokeStyle = '#ffad7b'
+    c.lineWidth = 6
+    c.beginPath()
+    const X = px(requested),
+      Y = py(ground(requested))
+    for (let i of [-1, 1]) {
+      c.moveTo(X - 12, Y - i * 12)
+      c.lineTo(X + 12, Y + i * 12)
+    }
+    c.stroke()
+  }
+  if (end) drawArc(c, preview, px, py, preview.trail)
+  c.fillStyle = 'white'
+  c.beginPath()
+  c.moveTo(px(q.x), py(q.y) - 19)
+  c.lineTo(px(q.x) + 14, py(q.y) + 12)
+  c.lineTo(px(q.x) - 14, py(q.y) + 12)
+  c.closePath()
+  c.fill()
+  const label = $('#verdict')
+  label.classList.toggle('hazard', !!blocked || !end)
+  const redirect =
+    (blocked || 'Vhodnější terén') +
+    ' · posun o ' +
+    fmt(Math.abs(target - requested)) +
+    ' m ' +
+    (target < requested ? 'vlevo' : 'vpravo')
+  const distance = target - q.x
+  label.innerHTML = end
+    ? '<b>' +
+      (shifted
+        ? redirect
+        : 'Bezpečný cíl · ' +
+          fmt(Math.abs(distance)) +
+          ' m ' +
+          (distance < 0 ? 'vlevo' : 'vpravo')) +
+      '</b><small>Dotyk za ' +
+      fmt(end.age - q.age, 1) +
+      ' s · ' +
+      fmt(Math.abs(end.vy), 2) +
+      ' m/s · zbude ' +
+      fmt(end.fuel) +
+      ' kg</small>'
+    : '<b>' +
+      preview.reason +
+      '</b><small>Zvolte jiné místo nebo převezměte řízení.</small>'
+  const go = $('[data-op=follow]')
+  go.disabled = !end
+  go.textContent = shifted ? 'Přistát vedle' : 'Přistát zde'
 }

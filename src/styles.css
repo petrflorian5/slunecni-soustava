@@ -1297,3 +1297,27 @@ pre {
  #pilot .ignite{margin-top:13px}
  #pilot .brief .eyebrow{margin-bottom:5px}
 }
+.adviceWrap{display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:8px}
+#pilot .adviceWrap #advice{margin:0;padding:9px 13px}
+#pilot .adviceWrap button{color:#a1f2fa;border:1px solid #9deafa66;padding:6px 12px;background:#082031ed;font-size:13px;border-radius:22px}
+#pilot .choose{color:var(--accent);margin-bottom:2px}
+.routePlan{position:absolute;width:min(445px,calc(100% - 24px));left:3%;top:50%;transform:translateY(-50%);padding:20px;max-height:92%;overflow:auto;touch-action:pan-y}
+#pilot .routePlan{border-radius:24px}
+.routePlan p{font-size:13px;color:#c5d3e2;margin:7px 0 15px}
+#choices {display:block;width:100%;border-radius:14px;cursor:crosshair;background:#030a13;outline:1px solid #97cdec2e;touch-action:manipulation}
+#choices:focus-visible{outline:2px solid #90f0df}
+#verdict{margin:14px 0}
+#verdict b{color:#9dfde3;font-size:14px}
+#verdict.hazard b{color:#ffbd81}
+#verdict small{display:block;margin-top:5px}
+.planButtons{display:flex;gap:8px}
+.planButtons button{flex:1}
+#pilot .planButtons .ignite{margin:0;flex:1.55}
+@media(max-width:930px){
+ .routePlan{top:auto;bottom:var(--edge);left:50%;width:min(394px,calc(100% - 24px));padding:16px;transform:translateX(-50%);max-height:calc(100% - 165px)}
+ #pilot .adviceWrap #advice{font-size:12px;padding:8px 11px}
+ #pilot .adviceWrap button{font-size:12px}
+ #verdict b{font-size:13px}
+ .routePlan .eyebrow{margin-bottom:6px}
+}
+@media(max-height:630px){.routePlan{max-height:96%;padding:13px}.adviceWrap{position:relative}#pilot .adviceWrap #advice{position:static;margin:0}#pilot .adviceWrap button{min-height:33px}}

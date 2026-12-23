@@ -83,3 +83,29 @@ assert.deepEqual(warnings, [])
 assert.equal(hoverFlight.fuel, 0)
 assert.equal(hoverFlight.thrust, 0)
 console.log('OK · doba visu, hranice 60 a 30 s, vyčerpání paliva')
+const { solve, steer } = load('guidance')
+const ridge = (x) => 0.2 * Math.sin(x / 5)
+ridge.rock = (x) => Math.abs(x - 210) <= 5
+for (const level of [0, 1, 2]) {
+  for (const x of [558, 210, 73]) {
+    const q = initial(level, ridge),
+      before = { ...q }
+    const choice = solve(q, x, ridge)
+    assert.deepEqual(q, before)
+    assert.ok(choice.end?.done?.ok)
+    if (x === 558) assert.ok(choice.target <= 438)
+    if (x === 210) assert.ok(Math.abs(choice.target - x) > 5)
+    simulateOnRidge(q, choice)
+    near(q.x, choice.end.x)
+    near(q.age, choice.end.age)
+    near(q.fuel, choice.end.fuel)
+    near(q.vy, choice.end.vy)
+    assert.ok(q.done.ok)
+  }
+}
+function simulateOnRidge(q, choice) {
+  for (let i = 0; i < 10000 && !q.done; i++)
+    integrate(q, delta, steer(q, choice), ridge)
+}
+assert.equal(solve({ ...start, fuel: 0 }, 111, ground).end, undefined)
+console.log('OK · devět předpovědí a sestupů, překážky, odmítnutí bez paliva')
