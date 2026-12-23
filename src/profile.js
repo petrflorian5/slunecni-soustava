@@ -114,23 +114,44 @@ export function profile(i, t) {
   let angle =
     Math.acos(clamp(dh / Math.max(1, u), -1, 1)) *
     clamp((t - (i ? 9 : 13.5)) / 60)
-  return { h, v, angle }
+  // Invert |v_inertial|² = dh² + |v_ground,h + omega x r|².
+  const spin = 408.64 * (1 + h / 6371000),
+    east = spin * Math.sin(72.06 * rad)
+  const horizontal = Math.max(
+    0,
+    Math.sqrt(Math.max(0, v * v - dh * dh - spin * spin + east * east)) - east,
+  )
+  return {
+    h,
+    v,
+    angle,
+    ground: t <= 0 ? 0 : i ? v : Math.hypot(dh, horizontal),
+    horizontal,
+  }
 }
 // Integrate downrange motion once, allowing for the initial rotation of the Earth.
 let range = tracks.map((a, i) => {
   let dist = [0]
   for (let t = 1; t <= Math.ceil(a.at(-1)[0]); t++) {
-    let { v, angle, h } = profile(i, t - 0.5)
-    let horiz = i ? v * Math.sin(angle) : Math.max(0, v * Math.sin(angle) - 392)
+    let { v, angle, h, horizontal } = profile(i, t - 0.5)
+    let horiz = i ? v * Math.sin(angle) : horizontal
     dist.push(dist.at(-1) + horiz / (6371000 + h))
   }
   return dist
 })
-export function boostPosition(i, t, sec) {
+function arc(i, sec) {
   let a = range[i],
     j = Math.floor(clamp(sec, 0, a.length - 2)),
     f = clamp(sec - j),
     angle = a[j] * (1 - f) + a[j + 1] * f
+  return angle
+}
+export function downrange(i, t) {
+  return arc(i, t) * 6371000
+}
+export function boostPosition(i, t, sec) {
+  let a = range[i],
+    angle = arc(i, sec)
   let n = sphere((i ? -80.6208 : -80.604) * rad, (i ? 28.6272 : 28.6084) * rad)
   let east = V().crossVectors(up, n).normalize()
   let az = (i ? 58 : 72.06) * rad

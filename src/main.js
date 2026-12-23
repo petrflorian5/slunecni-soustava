@@ -1,3 +1,4 @@
+import { useUTC, zone, wall, parseWall } from './time'
 import { V, rad, pi, clamp, read, unpack, url, renderer } from './core'
 import {
   state as s,
@@ -143,9 +144,9 @@ export const pair = (a, b) =>
 export const chip = (a, txt, on = false) =>
   btn(a, null, txt, on ? 'on' : '', txt)
 export const dateString = (t = s.t) =>
-    new Date(t).toLocaleDateString('cs-CZ', { timeZone: 'UTC' }),
-  hour = (t = s.t) => new Date(t).toISOString().slice(11, 19),
-  dateTime = (t) => dateString(t) + ' · ' + hour(t) + ' UTC'
+    wall(t).slice(0, 10).split('-').reverse().map(Number).join('. '),
+  hour = (t = s.t) => wall(t).slice(11),
+  dateTime = (t = s.t) => dateString(t) + ' · ' + hour(t) + ' ' + zone(t)
 export const mobile = () => innerWidth < 741
 export let dirty = true,
   fps = 0
@@ -166,7 +167,7 @@ const sections = [
   ['sky', 'Telescope', 'Obloha'],
   ['missions', 'Rocket', 'Mise'],
   ['lab', 'FlaskConical', 'Laboratoř'],
-  ['tests', 'ClipboardCheck', 'Zkoušky'],
+  ['tests', 'ClipboardCheck', 'Srovnání'],
 ]
 $('nav').innerHTML = sections
   .map(([key, ic, label]) => btn(key, ic, label, '', label, 17))
@@ -330,6 +331,7 @@ function fly(p, now) {
   }
 }
 export function update() {
+  document.body.classList.toggle('mission', s.view === 'mission')
   let b = B[s.focus],
     body = s.view === 'body',
     home = body && s.zoom < 4,
@@ -397,7 +399,7 @@ export function update() {
 }
 function tickUI() {
   $('#date span').textContent = dateString()
-  $('#date small').textContent = hour() + ' UTC'
+  $('#date small').textContent = hour() + ' ' + zone(s.t)
   if ($('#range') && view)
     $('#range').textContent = dist(view.aim.distanceTo(view.from))
   if ($('#fps')) $('#fps').textContent = fmt(fps, 1) + ' sn./s'
@@ -564,8 +566,13 @@ export function openPanel(id) {
       panel(
         id,
         'Čas simulace',
-        '<label>Datum a čas v UTC · 1900–2100</label><input id="when" type="datetime-local" step="1" min="1900-01-02T00:00" max="2100-12-30T00:00" value="' +
-          new Date(s.t).toISOString().slice(0, 19) +
+        '<div class="chips">' +
+          chip('zoneCZ', 'Český čas', zone(s.t) !== 'UTC') +
+          chip('zoneUTC', 'UTC', zone(s.t) === 'UTC') +
+          '</div><label>Datum a čas · ' +
+          zone(s.t) +
+          ' · 1900–2100</label><input id="when" type="datetime-local" step="1" min="1900-01-02T00:00" max="2100-12-30T00:00" value="' +
+          wall(s.t) +
           '"><div class="chips">' +
           chip('apply', 'Nastavit') +
           chip('now', 'Právě teď') +
@@ -697,10 +704,14 @@ export function act(a) {
       s.play = true
       closePanel()
       break
+    case 'zoneCZ':
+    case 'zoneUTC':
+      useUTC(a === 'zoneUTC')
+      break
     case 'apply':
-      if (!Number.isFinite(Date.parse($('#when').value + 'Z')))
+      if (!Number.isFinite(parseWall($('#when').value, s.t)))
         return toast('Zadejte platné datum')
-      setTime(Date.parse($('#when').value + 'Z'))
+      setTime(parseWall($('#when').value, s.t))
       s.play = false
       closePanel()
       break

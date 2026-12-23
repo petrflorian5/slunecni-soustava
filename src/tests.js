@@ -186,7 +186,7 @@ export function testsPanel() {
   ]
   panel(
     'tests',
-    'Zkoušky',
+    'Srovnání',
     pair('Vykreslování', '<span id="fps">Měřím…</span>') +
       pair('Úvodní načtení', fmt(window.firstBytes / 1e6, 3) + ' MB') +
       tests
@@ -254,7 +254,7 @@ export function openTest(i, set) {
     name +
     '</h2><p id="measurement"></p><div class="chips">' +
     chip('test' + (i === 12 ? 9 : i ? i - 1 : 16), '‹') +
-    chip('tests', 'Zkoušky') +
+    chip('tests', 'Srovnání') +
     chip('test' + (i === 9 ? 12 : i === 16 ? 0 : i + 1), '›') +
     (i === 5
       ? chip('experiment2', 'Trasa')

@@ -1,3 +1,4 @@
+import { zone } from './time'
 import { V, rad, pi, clamp, url } from './core'
 import {
   state as s,
@@ -79,7 +80,7 @@ const rules = [
     ['Teplota na povrchu', '°C', -25, 40, 1, 10],
     ['Tlak', 'hPa', 550, 1050, 5, 1015],
   ],
-  [['Čas po 16:00 UTC', 'min', 0, 160, 0.1, 106]],
+  [['Od začátku měření', 'min', 0, 160, 0.1, 106]],
   [
     ['Anténa přijímače', 'm', 10, 100, 1, 70],
     ['Výkon sondy', 'W', 1, 30, 1, 23],
@@ -437,7 +438,7 @@ function shadow(minutes) {
   let t = eclipseT + minutes * 60000,
     h = hit(t),
     h2 = hit(t + 1000)
-  text(hour(t) + ' UTC    ·    12. 8. 2026', 19, 398)
+  text(hour(t) + ' ' + zone(t) + '    ·    12. 8. 2026', 19, 398)
   if (!h) return pair('Osa stínu', 'Mimo Zemi')
   let [x, y] = xy(h)
   dot(x, y, 13, '#0407149c')

@@ -29,6 +29,7 @@ import {
   model,
   bar,
   drawMap,
+  url,
 } from './core'
 import {
   state as s,
@@ -327,7 +328,7 @@ export function eventPanel(i) {
       (i === 0
         ? 'Rekonstrukce podle časů událostí. Dráha je schematická.'
         : i === 1
-          ? 'JPL Horizons od 2. 4. 02:00 do 10. 4. 22:58 UTC, krajní úseky jsou modelované.'
+          ? 'Průlet kolem Měsíce a návrat na Zemi.'
           : 'JPL Horizons s interpolací. První hodiny letu jsou odhad.') +
       '</p>' +
       m.a
@@ -336,6 +337,30 @@ export function eventPanel(i) {
         )
         .join('') +
       row('missions', 'Všechny mise', '', 'ArrowLeft'),
+  )
+}
+export function precision() {
+  const i = mIndex,
+    t = (s.t - missions[i].a[0][0]) / 1000
+  panel(
+    'precision',
+    'Jak přesné to je',
+    '<p>Rychlost při startu měříme vůči povrchu Země. Na rampě je nulová. Výška se počítá od startovní polohy.</p>' +
+      (i === 0
+        ? (t >= 0 && t < 709.23
+            ? pair(
+                'Inerciální rychlost při otevření',
+                fmt(profile(0, t).v, 2) + ' m/s',
+              )
+            : '') +
+          '<p>Saturn V stál na rotující Zemi, takže se už před startem pohyboval vesmírem. Tabulka 2.2 zprávy NASA AS-506 udává inerciální rychlost. Rychlost vůči Zemi odhadujeme z ní, změny výšky a směru letu 72,06°.</p><p>Časy vycházejí ze záznamů Apolla 11. Dráha u Měsíce, pohyb astronautů a kamery jsou rekonstrukce.</p>'
+        : '<p>Výšky a rychlosti při startu jsou odhady mezi body grafiky NASA pro SLS. Od ' +
+          dateTime(time('2026-04-02 02:00')) +
+          ' do ' +
+          dateTime(time('2026-04-10 22:58')) +
+          ' používáme polohy z JPL Horizons. Začátek a konec letu jsou modelované.</p>') +
+      '<p>Pobřeží podle novějších snímků USGS. Oblačnost a dohlednost jsou ilustrační.</p>' +
+      row('sources', 'Zdroje a licence', '', 'ChevronRight'),
   )
 }
 export function openMission(i, j = 0, instant = false) {
@@ -384,7 +409,8 @@ export function openMission(i, j = 0, instant = false) {
     m.n +
     '</h2><p id="tele"></p><div class="chips">' +
     chip('events' + i, 'Události') +
-    chip('chase', 'Loď / oběžná dráha') +
+    chip('chase', i < 2 ? 'Pohled' : 'Loď / oběžná dráha') +
+    (i < 2 ? chip('precision', 'Jak přesné to je') : '') +
     '</div>'
   let strip = $('#timeline')
   strip.hidden = false
@@ -718,12 +744,37 @@ function createRange(i) {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { L: { value: V(0, 1, 0) }, alt: { value: 0 } },
+      uniforms: {
+        L: { value: V(0, 1, 0) },
+        alt: { value: 0 },
+        height: { value: 0 },
+        travel: { value: new T.Vector2() },
+        coast: {
+          value: new T.TextureLoader().load(url('coast.webp'), refresh),
+        },
+      },
       vertexShader: `varying vec3 dir;void main(){ dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 dir;uniform vec3 L;uniform float alt;
+      fragmentShader: `varying vec3 dir;uniform vec3 L;uniform float alt,height;uniform sampler2D coast;uniform vec2 travel;
  void main(){vec3 v=normalize(dir);float h=max(.0,v.y);float m=max(0.,dot(v,L));vec3 zenith=mix(vec3(.135,.299,.54),vec3(.02,.041,.087),alt);
  vec3 c=mix(zenith,vec3(.84,.898,.974),exp(-h*5.2)) + vec3(1.,.86,.63)*(.22*pow(m,9.)+pow(m,125.)*.6+smoothstep(.99998,.999995,m));
- gl_FragColor=vec4(c,1.);}`,
+ float rise=smoothstep(850.,7200.,height);
+ float R=6371000.,K=height*(2.*R+height),d=-v.y*(R+height);
+ float line=sqrt(K)/(R+height);
+ float y=max(.0,v.y+line);
+ vec3 haze=vec3(.69,.814,.92);
+ vec3 high=mix(vec3(.085,.295,.595),vec3(.008,.025,.085),alt);
+ vec3 air=mix(high,vec3(.19,.48,.78),exp(-y*8.))+vec3(.50,.34,.14)*exp(-y*33.);
+ if(d>0. && d*d>K){
+   float dist=K/(d+sqrt(d*d-K));
+   vec2 p=(travel+vec2(v.x,-v.z)*dist)/412248.;
+   vec3 rgb=texture2D(coast,.5+p).rgb;
+   vec3 water=vec3(.065,.211,.326);
+   float limit=smoothstep(.35,.5,max(abs(p.x),abs(p.y)));
+   vec3 surface=mix(rgb,water,max(limit,smoothstep(.058,.136,rgb.g-rgb.r)));
+   float scatter=1.-exp(-dist*.000008);
+   air=mix(surface,haze,max(scatter,1.-smoothstep(.0,.017,-v.y-line)));
+ }
+ gl_FragColor=vec4(mix(c,air,rise),1.);}`,
     }),
   )
   sky.renderOrder = -100
@@ -1047,19 +1098,17 @@ function drawMission(now) {
         : 'Měsíc · ' + dist(dm - 1737.4) + ' nad povrchem'
     let met = (t - a[0][0]) / 1000
     if (met >= 0 && met < (i ? 495 : 709.23)) {
-      let { h, v } = profile(i, met)
+      let { h, ground } = profile(i, met)
       tele =
         'T+' +
         fmt(met, 1) +
         ' s · ' +
         dist(h / 1000) +
         ' · ' +
-        fmt(v) +
-        ' m/s · ' +
-        (i ? 'profil SLS' : 'inerciální · AS-506')
+        (met > 0 ? '≈ ' : '') +
+        fmt(ground) +
+        ' m/s'
     }
-    if (i === 0 || t < a[1][0] || t > time('2026-04-10 22:58'))
-      tele += ' · model'
   }
   $('#tele').textContent = tele
   shipView(i, t, focus, i !== 4 && overview)

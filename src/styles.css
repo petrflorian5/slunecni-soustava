@@ -1197,3 +1197,17 @@ pre {
  #timeline #mode {font-size:10px;padding:0 7px}
 }
 @media(max-height:500px){#timeline.cinema{bottom:59px;padding:4px 10px}#subtitle{display:none}}
+.mission #status:has(#tele) {
+  padding: 11px 13px;
+  background: linear-gradient(110deg, #041023e6, #07111fc2);
+  border: 1px solid #d5faff24;
+  border-radius: 17px;
+  text-shadow: 0 1px 3px #000;
+}
+.mission #status .chips button { font-size:12px; padding: 0 10px; min-height:34px }
+.mission #status p { margin: 3px 0 }
+.mission #status .chips { margin-top: 6px }
+@media(max-width:740px){
+.mission #status:has(#tele){padding:8px 10px; top:65px}
+.mission #status .chips button{font-size:11px;padding:0 8px;min-height:31px}
+}

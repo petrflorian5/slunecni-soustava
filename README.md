@@ -76,3 +76,7 @@ Události výstupu v čase od startu vycházejí ze zadání a [Apollo Lunar Sur
 ## Filmové tempo
 
 Apollo 11 a Artemis II mají každá desetiminutovou osu. Kapitoly vycházejí z událostí výše. Délka kapitoly na obrazovce je režijní volba. Monotónní kubická interpolace převádí čas přehrávače na čas mise se spojitou rychlostí. Táhlo používá stejnou křivku i při ručním tempu. Tlačítko **Film** přepíná na ruční režim a zpět. Dvojité šipky nastaví ruční rychlost, jednoduchá šipka vedle přehrávání obrací směr. Při poklesu snímkové frekvence aplikace postupně sníží vykreslovací rozlišení. Po zastavení ho obnoví.
+
+## Čas a start
+
+Výchozí časové pásmo je Europe/Prague včetně historických změn letního času. V červenci 1969 platil SEČ. Tlačítko s datem nabízí také UTC. Profil AS-506 udává inerciální rychlost. Přibližná rychlost vůči Zemi používá derivaci výšky a vodorovnou složku po odečtení rotace Země se startovním azimutem 72,06°. U SLS vychází odhad z bodů grafu NASA. Florida v pozadí používá ještě širší mapu USGS Imagery Only, vrstvu 9 kolem 28,62° s. š. a 80,61° z. d. Barva otevřeného moře mimo snímky a atmosférický opar jsou modelované.

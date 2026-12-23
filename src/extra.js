@@ -34,6 +34,7 @@ import {
 } from './sky'
 import {
   flightKey,
+  precision,
   openMission,
   openLocal,
   missionPanel,
@@ -45,6 +46,8 @@ import {
 } from './missions'
 export function panelExtra(a) {
   switch (a) {
+    case 'precision':
+      return precision()
     case 'sources':
       return credits()
     case 'tests':

@@ -1,3 +1,4 @@
+import { zone, wall, parseWall } from './time'
 import { V, rad, pi, clamp, read } from './core'
 import {
   state as s,
@@ -210,8 +211,10 @@ export function skyPanel() {
       fmt(s.mag, 1) +
       '</strong></label><input id="mag" type="range" min="0" max="6" step=".1" value="' +
       s.mag +
-      '"><label>Čas pozorování v UTC</label><input id="skydate" type="datetime-local" value="' +
-      new Date(s.t).toISOString().slice(0, 16) +
+      '"><label>Čas pozorování · ' +
+      zone(s.t) +
+      '</label><input id="skydate" type="datetime-local" value="' +
+      wall(s.t).slice(0, 16) +
       '"><div class="chips">' +
       chip('map', 'Zobrazit oblohu', true) +
       chip('iss', 'Přelety ISS') +
@@ -225,7 +228,9 @@ export function skyPanel() {
   }
   $('#skydate').onchange = (e) => {
     if (e.target.value) {
-      s.t = Date.parse(e.target.value + 'Z')
+      const t = parseWall(e.target.value, s.t)
+      if (!Number.isFinite(t)) return toast('Tento čas neexistuje')
+      s.t = t
       s.play = false
       update()
     }
@@ -278,7 +283,7 @@ export function issPanel() {
       '<div class="chips">' +
       chip('predict', 'Počítat přelety', true) +
       chip('map', 'Mapa nebe') +
-      '</div><div id="pred"></div><p>Geometrické přelety nad obzorem po dobu 24 hodin od času simulace. Zahrnuty jsou denní i neosvětlené průlety. Časy jsou v UTC.</p>' +
+      '</div><div id="pred"></div><p>Geometrické přelety nad obzorem po dobu 24 hodin od času simulace. Zahrnuty jsou denní i neosvětlené průlety.</p>' +
       row('proof', 'Porovnání se Skyfieldem', 'Nezávislá kontrola výpočtu'),
   )
   attachLocation(issPanel)
@@ -303,7 +308,7 @@ export function predict() {
           .map((p) =>
             row(
               'pass' + Math.round(p.peak),
-              hour(p.a) + ' – ' + hour(p.b),
+              hour(p.a) + ' – ' + hour(p.b) + ' ' + zone(p.b),
               dateString(p.peak) + ' · maximum ' + fmt(p.el, 1) + '°',
               'Telescope',
             ),

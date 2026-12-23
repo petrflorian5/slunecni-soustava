@@ -127,6 +127,37 @@ async function run() {
             .then((x) => x.slice(0, 115)),
         )
       }
+      if (step === 5) {
+        for (let i of [0, 1]) {
+          await jump(0, i)
+          await shot('pad' + i)
+          assert.match(await page.locator('#tele').innerText(), / · 0 m\/s$/)
+          assert.ok(
+            (await page.locator('#date small').innerText()).includes(
+              i ? 'SELČ' : 'SEČ',
+            ),
+          )
+          await jump(90, i)
+          await shot('sky' + i)
+          assert.doesNotMatch(
+            await page.locator('#tele').innerText(),
+            /profil|model|inerci/,
+          )
+          await act('precision')
+          await shot('precision' + i)
+        }
+        await act('time')
+        const initial = await page.locator('#when').inputValue()
+        await act('zoneUTC')
+        assert.equal(
+          Date.parse(initial + 'Z') -
+            Date.parse((await page.locator('#when').inputValue()) + 'Z'),
+          7200000,
+        )
+        await act('zoneCZ')
+        assert.equal(initial, await page.locator('#when').inputValue())
+        await act('apply')
+      }
       if (step === 4) {
         for (let i of [0, 1]) {
           await jump(i ? 433528 : 396583, i)

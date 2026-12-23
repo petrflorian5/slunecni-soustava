@@ -10,7 +10,7 @@ import {
   drawMap,
   renderer,
 } from './core'
-import { profile } from './profile'
+import { profile, downrange } from './profile'
 import { state as s, position, up } from './data'
 export const group = (parent, x = 0, y = 0, z = 0) => {
   let g = new T.Group()
@@ -543,6 +543,13 @@ export function showLaunch(i, t, createRange) {
   root.fog.near = 420 + h * 1.1
   root.fog.far = 4700 + h * 1.21
   sky.position.y = -land.position.y
+  sky.material.uniforms.height.value = h
+  const azimuth = ((i ? 58 : 72.06) * pi) / 180
+  sky.material.uniforms.travel.value
+    .set(Math.sin(azimuth), Math.cos(azimuth))
+    .multiplyScalar(downrange(i, t))
+  for (let part of land.children)
+    if (part.geometry?.type === 'PlaneGeometry') part.visible = h < 4500
   sky.material.uniforms.alt.value = clamp(h / 26000)
   sun.position.set(-0.64, 0.48, 0.79).multiplyScalar(180)
   sun.castShadow = h < 155
@@ -586,11 +593,15 @@ export function showLaunch(i, t, createRange) {
     )
   }
   const e = clamp(
-      s.tilt - 0.128 - 0.24 * smooth(t / 11) + 0.55 * smooth((t - 11) / 30),
+      s.tilt -
+        0.128 -
+        0.24 * smooth(t / 11) +
+        0.55 * smooth((t - 11) / 30) +
+        0.045 * smooth((h - 5000) / 8000),
       -1.42,
       1.42,
     ),
-    az = s.yaw - 0.25
+    az = s.yaw - 0.25 + 0.82 * smooth((h - 3500) / 11500)
   let near = 1 - smooth((t - 10) / 40)
   const lift = smooth((t + 0.2) / 8) * near
   let d =
