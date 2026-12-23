@@ -47,6 +47,7 @@ const test = async () => {
     await page.waitForTimeout(500)
     let size = requests.reduce((sum, n) => sum + fs.statSync(n).size, 0)
     console.log('První načtení', size, requests)
+    assert.equal(size, await page.evaluate(() => window.firstBytes))
     assert.ok(size < 10e6 && !requests.some((n) => n.endsWith('.glb')))
     const act = (x) => page.evaluate((x) => app.act(x), x)
     const capture = async (name, delay = 240) => {

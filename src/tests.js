@@ -45,7 +45,7 @@ const tests = [
     '1968-12-24T16:39:39',
     'earthrise',
     'Apollo 8 · NASA, AS08-14-2383',
-    'Odhad stanoviště na kruhové dráze ve výšce 110 km. Orientace a poloha kamery jsou přibližné.',
+    'Odhad stanoviště na kruhové dráze ve výšce 110 km. Odhad podle kráteru Anders’ Earthrise. Podklad LROC WAC.',
   ],
   [
     'Modrá planeta',
@@ -70,10 +70,10 @@ const tests = [
   ],
   [
     'Aldrin u modulu Eagle',
-    '1969-07-21T03:15:00',
+    '1969-07-21T04:39:00',
     'ref',
     'Apollo 11 · NASA, GPN-2000-001102',
-    'Rekonstrukce. Model astronauta je obecný, poloha výbavy a místní reliéf jsou přibližné.',
+    'Rekonstrukce. Sken Armstrongova skafandru, doplněný batoh a seismometr. Stanoviště fotografa a čas jsou odhady.',
   ],
   [
     'Úplné zatmění Slunce',
@@ -188,7 +188,7 @@ export function testsPanel() {
     'tests',
     'Zkoušky',
     pair('Vykreslování', '<span id="fps">Měřím…</span>') +
-      pair('Celý soubor HTML', fmt(window.artifactBytes / 1e6, 3) + ' MB') +
+      pair('Úvodní načtení', fmt(window.firstBytes / 1e6, 3) + ' MB') +
       tests
         .map(([n], i) =>
           row(
@@ -209,10 +209,11 @@ export function openTest(i, set) {
       'tests',
       'Výkon',
       pair('Aktuální snímkování', '<span id="fps">Měřím…</span>') +
+        pair('Úvodní načtení', fmt(window.firstBytes) + ' B') +
         pair('Velikost HTML', fmt(window.artifactBytes) + ' B') +
         pair('Rozlišení plátna', c.width + ' × ' + c.height) +
         pair('První snímek', fmt(s.first, 0) + ' ms') +
-        '<p>Průměr počtu vykreslených snímků za poslední interval měření (nejméně 1,1 s). Cíl je 60 sn./s na počítači, 30 na telefonu. Údaj o prvním snímku začíná navigací a končí prvním odesláním kresby do WebGL. Začátek nezahrnuje dobu stahování u místních kopií.</p>' +
+        '<p>Úvodní načtení sčítá HTML a soubory vyžádané do prvního měření, před HTTP kompresí. Průměr počtu vykreslených snímků za poslední interval měření (nejméně 1,1 s). Cíl je 60 sn./s na počítači, 30 na telefonu. Údaj o prvním snímku začíná navigací a končí prvním odesláním kresby do WebGL. Začátek nezahrnuje dobu stahování u místních kopií.</p>' +
         row('tests', 'Zpět na zkoušky', '', 'ArrowLeft'),
     )
     return
@@ -287,8 +288,11 @@ export function renderTest(now) {
     let e = earth.clone().sub(moon).normalize(),
       north = up.clone().addScaledVector(e, -e.y).normalize()
     north = moon.clone().negate().normalize()
-    north.addScaledVector(e, -north.dot(e)).normalize().applyAxisAngle(e, 0.56)
-    let th = Math.asin(1737.4 / 1847.4) + rad * 2.9
+    north
+      .addScaledVector(e, -north.dot(e))
+      .normalize()
+      .applyAxisAngle(e, -0.178)
+    let th = Math.asin(1737.4 / 1847.4) + rad * 3.2
     let n = e
       .clone()
       .multiplyScalar(-Math.cos(th))

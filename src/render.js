@@ -80,7 +80,8 @@ function shader(uniforms, fragmentShader, opts = {}) {
   })
 }
 const planet = `
-uniform sampler2D albedo,clouds,night,band,dust,siteMap;
+uniform sampler2D albedo,clouds,night,band,dust,siteMap,farMap;
+uniform float farReady;
 uniform float id,ang;
 uniform vec3 occ;
 float ring(vec3 n){
@@ -137,6 +138,14 @@ void main(){
  float fibre=(texture2D(dust,uv/vec2(3077.,1890.)).r-.69)*1.32;
  fibre+=(texture2D(dust,mat2(.71,.71,-.71,.71)*uv/vec2(805.,560.)).r-.69)*1.06;
  col=ground*(1.+fibre*localScale);
+ // LROC WAC global 303ppd v02. Level 8, 24 by 12 WMTS tiles, north-up.
+ vec2 farUV=(degrees(ll)-vec2(92.8125,-14.765625))/vec2(16.875,8.4375);
+ vec2 edges=min(farUV,1.-farUV);
+ float blend=smoothstep(.002,.042,min(edges.x,edges.y))*farReady;
+ float rock=texture2D(farMap,farUV,-.8).r;
+ float micro=rock-.25*(texture2D(farMap,farUV+vec2(.00068,0)).r+texture2D(farMap,farUV-vec2(.00068,0)).r+texture2D(farMap,farUV+vec2(0.,.00136)).r+texture2D(farMap,farUV-vec2(0.,.00136)).r);
+ col=mix(col,vec3(.99,.97,.95)*clamp(.145+.76*rock+.41*micro,.04,.79),blend);
+
  }
  float light=pow(max(0.,d),.52);
  if(id==9.||id==1.||id>=10.)light=pow(max(0.,d)/(max(0.,d)+mu+.0001)*2.,.57);
@@ -243,6 +252,8 @@ function make(i) {
     clouds: texture(10),
     night: texture(11),
     band: texture('ring'),
+    farReady: 0,
+    farMap: texture(9),
     dust: texture(i === 9 ? 'regolith' : 9),
     siteMap: texture(i === 9 ? 'wac' : 9),
     id: B[i].id === 'Titan' ? 501 : i,
@@ -474,6 +485,22 @@ export function renderSpace(p) {
         halo.scale.setScalar(Math.max(9 * r, 0.016 * dist * scale))
       }
       if (sz > 62 && i < 10) detailed(i)
+      if (i === 9 && sz > 220) {
+        let near = origin
+          .clone()
+          .sub(world)
+          .normalize()
+          .applyQuaternion(m.quaternion.clone().invert())
+        let lon = -Math.atan2(near.z, near.x) / rad
+        if (Math.abs(lon - 103) < 62 || tex.riseWac) {
+          let tile = texture('riseWac')
+          if (tile.image) {
+            tile.anisotropy = 12
+            m.material.uniforms.farMap.value = tile
+            m.material.uniforms.farReady.value = 1
+          }
+        }
+      }
       let pole = up.clone().applyQuaternion(m.quaternion),
         light = world.clone().negate().normalize()
       for (let o of [m, ...m.children]) {

@@ -13,10 +13,18 @@ export function unpack(n) {
   return inflateSync(z)
 }
 export const read = (n) => new TextDecoder().decode(unpack(n))
-const assetPath = (n) => './assets/' + encodeURIComponent(n)
+const first = new Set()
+window.firstBytes = window.artifactBytes
+const assetPath = (n) => {
+  if (!window.ready && !first.has(n)) {
+    first.add(n)
+    window.firstBytes += PACK[n]
+  }
+  return './assets/' + encodeURIComponent(n)
+}
 const pending = new Map()
 export function bytes(n) {
-  if (PACK[n] !== true) return Promise.resolve(unpack(n))
+  if (typeof PACK[n] !== 'number') return Promise.resolve(unpack(n))
   if (!pending.has(n))
     pending.set(
       n,
@@ -34,7 +42,7 @@ export function bytes(n) {
   return pending.get(n)
 }
 export const url = (n, type = 'image/webp') =>
-  PACK[n] === true
+  typeof PACK[n] === 'number'
     ? assetPath(n)
     : URL.createObjectURL(new Blob([unpack(n)], { type }))
 const dr = new DRACOLoader()

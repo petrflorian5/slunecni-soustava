@@ -8,7 +8,7 @@ Pro sestavení jsou potřeba Node.js a Python 3. Příkazy `npm ci` a `python3 b
 
 ## Prameny a práva
 
-- [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), upravené modely Apollo Lunar Module, Astronaut, ISS B, Voyager A a Saturn V. [Pravidla NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/) pro informativní a vzdělávací užití. NASA projekt nezaštiťuje. Označení a loga zůstávají chráněna.
+- [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), upravené modely Apollo Lunar Module, ISS B a Voyager A. [Pravidla NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/) pro informativní a vzdělávací užití. NASA projekt nezaštiťuje. Označení a loga zůstávají chráněna.
 - [Solar System Scope](https://www.solarsystemscope.com/textures/), textury povrchů a prstenců, zmenšeny, rozděleny a převedeny do WebP pod [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) a [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov/sats/), NASA/JPL-Caltech. Numerické údaje a odvozené vzorky. [Podmínky JPL](https://www.jpl.nasa.gov/jpl-image-use-policy/).
 - [NASA SVS](https://svs.gsfc.nasa.gov/4851/), Scientific Visualization Studio, Ernie Wright, Gaia DR2 a Hipparcos. Mapa oblohy upravena pro WebGL. [D3-Celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn, katalog jasných hvězd, BSD.
@@ -50,3 +50,9 @@ Vnější plášť [Columbie](https://3d.si.edu/object/3d/command-module-apollo-
 Časy startu, zážehů, rozpojení, otáčení, připojení a přistání jsou porovnány s [NASA SP-4029, Apollo 11 Timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm). Jde o veřejná číselná data NASA. Události mají přednost před nominálním harmonogramem CR 61291. Výšky a rychlosti při vzletu odpovídají výběru z tabulky, část bodů je zaokrouhlena. Při oddělení, dokování a odhození jsou trajektorie relativního pohybu, natočení i vzdálenosti odhadnuté. Sestup na Měsíc a návrat z něj jsou modelovány mezi známými časy, výškami a místem přistání.
 
 Průchod atmosférou, záření plazmatu, rozvinutí brzdicích a hlavních padáků i kontakt s hladinou jsou časové rekonstrukce. U Orionu je závěrečný úsek odvozen od času přistání. Pro představu o konfiguraci byly použity mj. fotografie AS11-44-6642, AS07-03-1531, jsc2022e046316, jsc2022e045357 a materiály 6902072 (NASA).
+
+## Měsíční detaily
+
+- Východ Země používá 288 dlaždic LROC WAC v jižní oblasti odvrácené strany, úroveň 8, sloupce 388–411 a řádky 137–148. Byly spojeny a zmenšeny na 4096 × 2048 px. Poloha kamery je odvozena z obzoru, polohy Země a souřadnic kráteru [Anders’ Earthrise](https://planetarynames.wr.usgs.gov/Feature/11867). Snímek NASA AS08-14-2383 slouží pouze ke srovnání. Oblaka, expozice, nasvícení detailů v mozaice a profil okraje Měsíce se liší.
+- Skafandr pochází ze [sbírky Smithsonian](https://3d.si.edu/object/3d/armstrong-space-suit:d8c63ba6-4ebc-11ea-b77f-2e728ce88125), National Air and Space Museum, CC0. Jde o předlohu Neila Armstronga. Batoh, seismometr a sluneční články jsou rekonstrukce. Z měřítka na GPN-2000-001102 vychází odhad vzdálenosti kamery přibližně 38 m od modulu a 7,9 m od astronauta. Úhel a vzdálenost jsou nastaveny podle kompozice, přesné souřadnice fotografa nejsou ověřené.
+- Samostatný soubor pro použití bez připojení je větší než úvodní načtení webu. Na webu se objem úvodního načtení počítá z délek skutečně vyžádaných souborů do prvního měření. Údaj nezahrnuje záhlaví, mezipaměť ani úsporu HTTP kompresí.

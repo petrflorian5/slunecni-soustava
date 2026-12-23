@@ -2,6 +2,22 @@ import { panel, btn, row, pair, $ } from './main'
 import { read } from './core'
 const sources = [
   [
+    'Skafandr · Smithsonian',
+    'https://3d.si.edu/object/3d/armstrong-space-suit:d8c63ba6-4ebc-11ea-b77f-2e728ce88125',
+    'Armstrong Space Suit, Smithsonian Institution, National Air and Space Museum. CC0. Zastupuje Aldrinovu výstroj s doplněným batohem. Seismometr i rozmístění vybavení jsou rekonstrukce.',
+  ],
+  [
+    'Apollo 11 · letový deník',
+    'https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm',
+    'NASA SP-4029, veřejné číselné údaje. Skutečné časy oddělení a spojení mají přednost před operačním profilem. Pohyb obou lodí vůči sobě, sestup, vzlet a návrat včetně padáků jsou odhady.',
+  ],
+  [
+    'Kráter Anders’ Earthrise',
+    'https://planetarynames.wr.usgs.gov/Feature/11867',
+    'Souřadnice kráteru podle USGS a IAU. Podklad NASA/GSFC/ASU, 288 dlaždic LROC WAC z Moon Trek, pravidla JPL. Orientace kamery odvozená z polohy kráteru a Země.',
+  ],
+
+  [
     'Kosmodrom · USGS',
     'https://www.usgs.gov/programs/national-geospatial-program/national-map',
     'USGS Imagery Only, veřejná data The National Map. Novější letecké snímky obou ramp a pobřeží. Dobové věže, okolní stavby a nosiče jsou odhady.',
@@ -70,7 +86,7 @@ const sources = [
   [
     'NASA 3D Resources',
     'https://github.com/nasa/NASA-3D-Resources',
-    'Upravené modely Apollo Lunar Module, Astronaut, ISS B, Voyager A a Saturn V. Nejde o přesné dobové konfigurace. Pravidla užití NASA pro vzdělávání, chráněná označení zůstávají majetkem vlastníků.',
+    'Upravené modely Apollo Lunar Module, ISS B a Voyager A. Nejde o přesné dobové konfigurace. Pravidla užití NASA pro vzdělávání, chráněná označení zůstávají majetkem vlastníků.',
   ],
   [
     'NASA · fotografie a časové osy',

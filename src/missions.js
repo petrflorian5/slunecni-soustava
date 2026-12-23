@@ -510,9 +510,10 @@ function localView(now) {
     elev = clamp(0.17 + altitude * 0.002 + s.tilt, -0.19, 1.3)
   }
   if (s.view === 'test') {
-    d = (mobile() ? 36 : 22) * s.zoom
-    elev = -0.07 + s.tilt
-    angle = 0.05 + s.yaw
+    aim.set(-4.125, -0.84, 2.25)
+    d = 38
+    elev = 0.045 + s.tilt
+    angle = 0.5 + s.yaw
   }
   if ($('#remaining')) $('#remaining').textContent = '· ' + dist(d / 1000)
   let dir = V(
@@ -581,6 +582,14 @@ function localView(now) {
     )
   }
   camera.aspect = innerWidth / innerHeight
+  camera.fov =
+    s.view === 'test'
+      ? (2 *
+          Math.atan(
+            clamp(0.384 * s.zoom * Math.max(1, 1.06 / camera.aspect), 0.03, 3),
+          )) /
+        rad
+      : 42
   camera.position.copy(eye)
   camera.near = Math.max(0.001, d * 0.0006)
   camera.far = 4000

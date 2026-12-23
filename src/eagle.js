@@ -16,7 +16,7 @@ export const local = new T.Scene(),
   sun = new T.DirectionalLight(0xfffaf3, 4),
   camera = new T.PerspectiveCamera(42, 1, 0.02, 3200)
 export async function land() {
-  let [lm, man] = await Promise.all([model('lm', 7.04), model('astro', 1.9)])
+  let [lm, man] = await Promise.all([model('lm', 7.04), model('suit', 1.9)])
   local.add(lm, man)
   man.position.set(-4.5, 0, 3)
   let dem = await bytes('nac.dem'),
@@ -82,35 +82,60 @@ export async function land() {
     }
     if (m.name === 'pPlane2' || m.name === 'pPlane1') m.visible = false
   })
-  man.position.set(-1.6, 0, 5.5)
-  man.rotation.y = 0.93
-  man.updateMatrixWorld()
+  man.position.set(8.61, height(8.61, 29.93), 29.93)
+  // The Smithsonian scan already has the sleeves lowered.
+  man.rotation.y = 3.12
+  man.rotation.z = 0.104
   man.traverse((m) => {
-    if (!m.isMesh) return
-    let p = m.geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      let v = V().fromBufferAttribute(p, i)
-      m.localToWorld(v)
-      man.worldToLocal(v)
-      let x = v.x * man.scale.x,
-        y = v.y * man.scale.x,
-        z = v.z * man.scale.x
-      if (Math.abs(x) > 0.19 && y > 1.08) {
-        let a = Math.min(1.34, (Math.abs(x) - 0.19) * 9),
-          u = Math.abs(x) - 0.24,
-          b = y - 1.42
-        v.set(
-          Math.sign(x) * (0.24 + u * Math.cos(a) + b * Math.sin(a)),
-          1.42 - u * Math.sin(a) + b * Math.cos(a),
-          z + 0.23 * u,
-        ).divideScalar(man.scale.x)
-      }
-      man.localToWorld(v)
-      m.worldToLocal(v)
-      p.setXYZ(i, v.x, v.y, v.z)
+    if (m.isMesh) {
+      m.material.roughness = 0.9
+      m.material.metalness = 0.025
+      m.material.color.setRGB(1.23, 1.35, 1.53)
     }
-    m.geometry.computeVertexNormals()
   })
+  const plss = new T.Group()
+  local.add(plss)
+  plss.position.copy(man.position)
+  plss.rotation.copy(man.rotation)
+  let cover = new T.MeshStandardMaterial({
+    color: 0xf9f8f6,
+    map: foil,
+    bumpMap: foil,
+    bumpScale: 0.0018,
+  })
+  const backpack = (w, h, d, x, y, z, mat) =>
+    geometry(plss, new T.BoxGeometry(w, h, d), mat, x, y, z)
+  backpack(0.46, 0.79, 0.205, 0, 1.205, -0.255, cover)
+  backpack(0.444, 0.205, 0.211, 0, 1.716, -0.257, cover)
+  for (let y of [0.975, 1.555, 1.664, 1.786]) {
+    backpack(0.463, 0.016, 0.218, 0, y, -0.254, 0xe5e3db)
+  }
+  for (let x of [-0.205, 0.205]) {
+    bar(plss, V(x, 0.83, -0.364), V(x, 1.59, -0.364), 0.009, 0xcac8c0)
+    for (let i = 0; i < 5; i++)
+      backpack(0.026, 0.02, 0.018, x, 0.922 + i * 0.144, -0.37, 0x848078)
+  }
+  bar(plss, V(-0.16, 1.813, -0.23), V(-0.15, 2.035, -0.217), 0.003, 0xcccccc)
+  let label = drawMap(384, 210, (c) => {
+    c.fillStyle = '#eeeae1'
+    c.fillRect(0, 0, 384, 210)
+    c.fillStyle = '#171718'
+    c.textAlign = 'center'
+    c.font = 'bold 34px Arial'
+    c.fillText('OXYGEN', 192, 60)
+    c.font = 'bold 24px Arial'
+    c.fillText('PURGE SYSTEM', 192, 97)
+    for (let i = 0; i < 8; i++)
+      c.fillRect(32, 122 + i * 9, 292 - (i % 3) * 15, 4)
+  })
+  geometry(
+    plss,
+    new T.PlaneGeometry(0.31, 0.142),
+    new T.MeshStandardMaterial({ map: label }),
+    0,
+    1.721,
+    -0.366,
+  ).rotation.y = pi
   let flag = drawMap(512, 270, (c) => {
     for (let i = 0; i < 13; i++) {
       c.fillStyle = i % 2 ? 'white' : '#ae1324'
@@ -133,8 +158,8 @@ export async function land() {
     p.setZ(i, 0.095 * Math.sin(20 * x + 3 * y) + 0.028 * f(x * 12, y * 5))
   }
   fg.computeVertexNormals()
-  bar(local, V(-6, -0.5, 3), V(-6, 2.4, 3), 0.018, 0xaaaaaa)
-  geometry(local, fg, fm, -6.73, 1.96, 3)
+  bar(local, V(-3.6, -0.5, 3), V(-3.6, 2.4, 3), 0.018, 0xaaaaaa)
+  geometry(local, fg, fm, -4.33, 1.96, 3)
   geometry(
     local,
     new T.PlaneGeometry(0.61, 0.32),
@@ -282,6 +307,105 @@ export async function land() {
   }
   rivets.material = pin
   local.add(ring)
+  // EASEP passive seismic experiment. The footprint and equipment layout are estimates.
+  let instrument = new T.Group()
+  local.add(instrument)
+  instrument.position.set(9.95, height(9.95, 29.0) + 0.04, 29.0)
+  instrument.rotation.y = 0.28
+  const cells = drawMap(384, 256, (c, w, h) => {
+    c.fillStyle = '#eeeae5'
+    c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 16; i++)
+      for (let j = 0; j < 12; j++) {
+        c.fillStyle = i % 4 ? '#393e49' : '#545864'
+        c.fillRect(i * 23 + 9, j * 20 + 8, 22, 18)
+      }
+  })
+  cells.colorSpace = T.SRGBColorSpace
+  let glass = new T.MeshStandardMaterial({
+    map: cells,
+    metalness: 0.38,
+    roughness: 0.31,
+    side: T.DoubleSide,
+  })
+  const box = (w, h, d, x, y, z, mat) =>
+    geometry(instrument, new T.BoxGeometry(w, h, d), mat, x, y, z)
+  box(0.76, 0.089, 0.51, 0, 0.087, 0, gold)
+  box(0.782, 0.022, 0.536, 0, 0.147, 0, steel)
+  const copper = new T.MeshStandardMaterial({
+    color: 0xc2744c,
+    metalness: 0.48,
+    roughness: 0.37,
+  })
+  for (let i = 0; i < 3; i++)
+    geometry(
+      instrument,
+      new T.CylinderGeometry(0.197, 0.197, i === 1 ? 0.26 : 0.03, 32),
+      i === 1 ? copper : steel,
+      -0.09,
+      0.18 + i * 0.143,
+      0,
+    )
+  for (let j = 0; j < 20; j++) {
+    let a = (j * pi) / 10,
+      x = -0.09 + 0.198 * Math.sin(a),
+      z = 0.198 * Math.cos(a)
+    bar(instrument, V(x, 0.18, z), V(x, 0.459, z), 0.004, steel)
+  }
+  for (let side of [-1, 1]) {
+    let x = side * 0.91
+    for (let z of [-0.25, 0.25]) {
+      bar(instrument, V(x, 0.185, z), V(side * 0.32, 0.12, z), 0.014, steel)
+      bar(
+        instrument,
+        V(x, 0.185, z),
+        V(side * 1.14, 0.36, z - 0.12),
+        0.009,
+        steel,
+      )
+    }
+    let panel = geometry(
+      instrument,
+      new T.PlaneGeometry(0.61, 0.55),
+      glass,
+      x,
+      0.211,
+      0,
+    )
+    panel.rotation.x = -pi * 0.31
+    for (let z of [-0.23, 0.23])
+      bar(
+        instrument,
+        V(side * 0.3, 0.1, z),
+        V(side * 0.34, -0.065, z),
+        0.018,
+        black,
+      )
+  }
+  box(0.1, 0.42, 0.13, 0.187, 0.36, 0, steel)
+  bar(instrument, V(0.19, 0.56, 0), V(-0.07, 1.08, 0), 0.017, 0xeeeeee)
+  bar(instrument, V(0.19, 0.16, 0), V(0.19, 0.68, 0), 0.023, 0xffffff)
+  let dish = geometry(
+    instrument,
+    new T.ConeGeometry(0.15, 0.16, 18, 1, true),
+    steel,
+    -0.105,
+    0.784,
+    0.02,
+  )
+  dish.rotation.z = -1.05
+  let wire = [
+    V(0.22, 0.15, 0),
+    V(0.52, 0.01, -0.4),
+    V(0.8, -0.028, -0.8),
+    V(0.78, -0.038, -1.7),
+    V(1.31, -0.053, -2.36),
+  ]
+  geometry(
+    instrument,
+    new T.TubeGeometry(new T.CatmullRomCurve3(wire), 48, 0.011, 5),
+    0xa64228,
+  )
   geometry(
     local,
     new T.CylinderGeometry(0.001, 0.001, 0.0006, 16),
@@ -325,10 +449,16 @@ export async function land() {
     opacity: 0.63,
     depthWrite: false,
   })
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 104; i++) {
     let a = (i / 33) * 2.7,
       x = -2 + 2.25 * Math.cos(a) + (i % 2 ? 0.1 : -0.1),
       z = 3.98 + Math.sin(a) * 2.09
+    if (i >= 34) {
+      let u = (i - 34) / 69
+      x = 8.61 * u + 0.38 * Math.sin(10 * u) + (i % 2 ? 0.13 : -0.13)
+      z = 5.5 + 24.43 * u
+      a = -0.34
+    }
     let m = geometry(
       local,
       new T.PlaneGeometry(0.15, 0.31),
@@ -384,7 +514,12 @@ export async function land() {
     for (let i = 0; i < w * h; i++) {
       let x = i % w,
         y = (i / w) | 0,
-        val = 95 + rng() * 175 + f(x / 8, y / 8) * 35 + f(x / 32, y / 32) * 28
+        val =
+          165 +
+          rng() * 77 +
+          f(x / 2, y / 2) * 140 +
+          f(x / 7, y / 7) * 130 +
+          f(x / 30, y / 30) * 61
       img.data.set([val, val, val, 255], 4 * i)
     }
     ctx.putImageData(img, 0, 0)
@@ -399,20 +534,25 @@ export async function land() {
       vertexColors: true,
       map,
       bumpMap: map,
-      bumpScale: 0.044,
+      bumpScale: 0.062,
     }),
   )
   let rock = new T.InstancedMesh(
     new T.IcosahedronGeometry(1),
     new T.MeshStandardMaterial({ color: 0x807b78, flatShading: true }),
-    1700,
+    4000,
   )
   rock.castShadow = rock.receiveShadow = true
-  for (let i = 0; i < 1700; i++) {
+  for (let i = 0; i < 4000; i++) {
     let o = new T.Object3D(),
       x = rng() * 50 - 25,
       z = rng() * 50 - 25,
       r = 0.009 + 0.12 * rng() ** 8
+    if (i >= 1700) {
+      x = 9 + 18 * (rng() - 0.5)
+      z = 27 + 24 * (rng() - 0.5)
+      r = 0.006 + 0.059 * rng() ** 8
+    }
     o.position.set(x, height(x, z), z)
     o.scale.set(r, r * 0.6, r * 1.1)
     o.rotation.set(rng(), rng() * 7, rng())
@@ -426,15 +566,15 @@ export async function land() {
   Object.assign(sun.shadow.camera, {
     top: 12,
     bottom: -12,
-    left: -12,
+    left: -41,
     right: 12,
     far: 90,
   })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.009
   sun.shadow.bias = -0.0001
-  local.add(sun, new T.HemisphereLight(0xddedff, 0xd7bda2, 0.115))
   rigEagle(lm, man)
+  local.add(sun, new T.HemisphereLight(0xddedff, 0xd7bda2, 0.115))
 }
 
 // Group the NASA lander meshes in local metres for descent and ascent.

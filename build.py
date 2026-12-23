@@ -19,13 +19,16 @@ offline = "--offline" in sys.argv
 packed = {}
 for asset in sorted((root / "assets").iterdir()):
     name = asset.name
+    if name in {"astro.glb", "saturnv.glb"}:
+        # Legacy assets retained for the historical versions.
+        continue
     deferred = (
         asset.suffix in {".glb", ".wasm", ".js", ".dem", ".jpg"}
         or name in {"wac.webp", "regolith.webp", "lift.webp", "sls.webp"}
         or (name.endswith(".webp") and not name[:-5].isdigit() and name != "mw.webp")
     )
     if deferred and not offline:
-        packed[name] = True
+        packed[name] = asset.stat().st_size
         continue
     # Raw DEFLATE streams are unpacked by fflate only when requested.
     stream = zlib.compress(asset.read_bytes(), 9)[2:-4]
