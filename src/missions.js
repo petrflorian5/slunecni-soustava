@@ -1,3 +1,4 @@
+import { flybys, voyager } from './flyby'
 import * as T from 'three'
 import {
   V,
@@ -114,6 +115,7 @@ export const missions = [
   if (i === 2 || i === 3) a.push([Date.now(), 'Dnešní poloha'])
   return { n, desc, a }
 })
+for (const f of flybys) missions[f.mission].a[f.planet - 4][0] = f.t
 export const site = (t) =>
   sphere(23.47297 * rad, 0.67408 * rad).applyQuaternion(orient(9, t))
 export function trajectory(i, t) {
@@ -123,14 +125,8 @@ export function trajectory(i, t) {
     r = site(t)
   if (i === 4) return earth.add(trackISS(t)?.v || V(6778, 0, 0))
   if (i === 2 || i === 3) {
-    if (
-      i === 2 &&
-      t >= time('1979-03-05 00:00') &&
-      t < time('1979-03-05 23:59')
-    )
-      return position(5, t).add(sample('jup', t))
     let start = time(i === 2 ? '1977-09-06 00:00' : '1977-08-21 00:00')
-    let v = sample(i === 2 ? 'v1' : 'v2', t)
+    let v = voyager(i, t)
     if (t < start)
       return earth.lerp(v, clamp((t - a[0][0]) / (start - a[0][0])))
     return v
@@ -359,7 +355,16 @@ export function openMission(i, j = 0, instant = false) {
   reset()
   s.view = 'mission'
   s.t = i === 4 ? Date.now() : a[j][0]
-  s.rate = i === 4 ? 1 : i >= 2 ? 86400 : j ? 600 : 1
+  s.rate =
+    i === 4
+      ? 1
+      : i >= 2
+        ? flybys.some((f) => f.t === s.t)
+          ? 60
+          : 86400
+        : j
+          ? 600
+          : 1
   s.play = i === 4
   s.focus = i === 4 ? 3 : 9
   flight = 0

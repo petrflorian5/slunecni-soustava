@@ -1,3 +1,4 @@
+import { flybys, voyager, joins } from './flyby'
 import { V, rad, pi, clamp, read, url, renderer } from './core'
 import {
   state as s,
@@ -112,6 +113,17 @@ const tests = [
   ['Přelety ISS', '', '', '', ''],
   ['Výkon a velikost', '', '', '', ''],
 ]
+for (let f of flybys.slice(1))
+  tests.push([
+    f.label,
+    new Date(f.t).toISOString().slice(0, -1),
+    f.key,
+    'NASA/JPL · ' + f.image,
+    'Pohled ze sondy při největším přiblížení. Archivní snímek zachycuje jiný okamžik. Dráha podle JPL Horizons, vztažená ke středu planety. Odchylka od zadání ' +
+      fmt(f.range - f.reference, 2) +
+      ' km.',
+  ])
+const flyIndex = (i) => (i === 9 ? 0 : i >= 12 ? i - 11 : -1)
 let cur = 0,
   images = {},
   records
@@ -132,11 +144,18 @@ function data() {
     const time = (i) => Date.parse(tests[i][1] + 'Z')
     let a = extreme('arm', time(8), 1),
       b = extreme('ar', time(8), -1),
-      c = extreme('jup', time(9), 1)
+      c = [flybys[0].t, flybys[0].range]
     records = {
       a,
       b,
       c,
+      joinError: joins(),
+      flybys: flybys.map((f) => [
+        f.label,
+        new Date(f.t).toISOString(),
+        voyager(f.mission, f.t).distanceTo(position(f.planet, f.t)),
+        f.reference,
+      ]),
       angle: (apparent(5, time(7)).angleTo(apparent(6, time(7))) / rad) * 60,
       venus: (apparent(2, time(6)).angleTo(apparent(0, time(6))) / rad) * 60,
     }
@@ -158,6 +177,12 @@ export function testsPanel() {
     fmt(c[1]) + ' km od středu',
     'Největší odchylka ' + fmt(Math.max(...check().map((x) => x[2])), 3) + ' s',
     'Měření na tomto zařízení',
+    ...flybys
+      .slice(1)
+      .map(
+        (f) =>
+          fmt(f.range) + ' km od středu · ' + new Date(f.t).getUTCFullYear(),
+      ),
   ]
   panel(
     'tests',
@@ -198,7 +223,10 @@ export function openTest(i, set) {
   if (i === 4) openLocal(0)
   reset()
   s.view = 'test'
-  s.t = set ?? (i === 8 ? d.a[0] : i === 9 ? d.c[0] : Date.parse(when + 'Z'))
+  s.t =
+    set ??
+    flybys[flyIndex(i)]?.t ??
+    (i === 8 ? d.a[0] : i === 9 ? d.c[0] : Date.parse(when + 'Z'))
   s.play = false
   s.rate = i === 5 ? 60 : i === 6 ? 600 : 1
   $('#space').hidden = false
@@ -219,12 +247,14 @@ export function openTest(i, set) {
   $('#status').innerHTML =
     '<div class="eyebrow">Zkouška ' +
     (i + 1) +
-    ' / 12</div><h2>' +
+    ' / ' +
+    tests.length +
+    '</div><h2>' +
     name +
     '</h2><p id="measurement"></p><div class="chips">' +
-    chip('test' + (i ? i - 1 : 9), '‹') +
+    chip('test' + (i === 12 ? 9 : i ? i - 1 : 16), '‹') +
     chip('tests', 'Zkoušky') +
-    chip('test' + (i + 1), '›') +
+    chip('test' + (i === 9 ? 12 : i === 16 ? 0 : i + 1), '›') +
     (i === 5
       ? chip('experiment2', 'Trasa')
       : i === 8
@@ -322,21 +352,33 @@ export function renderTest(now) {
     aim = earth.clone().add(a)
     body = i === 6 ? 0 : 5
     fov = i === 6 ? 0.79 : 0.18
-  } else if (i === 8 || i === 9) {
-    let d = data(),
-      k = i === 8 ? 9 : 5
+  } else if (i === 8 || flyIndex(i) >= 0) {
+    let f = flybys[flyIndex(i)],
+      k = i === 8 ? 9 : f.planet
     if (i === 8)
       text =
         fmt(sample('arm', t).length() - 1737.4, 1) +
         ' km nad Měsícem · ' +
         fmt(sample('ar', t).length()) +
         ' km od Země'
-    else text = fmt(sample('jup', t).length()) + ' km od středu Jupiteru'
+    else
+      text =
+        fmt(trajectory(f.mission, t).distanceTo(position(k, t)), 1) +
+        ' km od středu · ' +
+        dateTime(t)
     m.textContent = text
     aim = position(k, t)
-    from = aim.clone().add(sample(i === 8 ? 'arm' : 'jup', t))
+    from =
+      i === 8 ? aim.clone().add(sample('arm', t)) : trajectory(f.mission, t)
     body = k
-    fov = 39
+    fov =
+      i === 8
+        ? 39
+        : (2 *
+            Math.atan(
+              Math.tan(Math.asin(B[k].r / f.range)) * (k === 6 ? 2.45 : 1.39),
+            )) /
+          rad
   }
   m.textContent = text
   let delta = from.clone().sub(aim)

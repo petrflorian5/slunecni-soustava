@@ -87,6 +87,18 @@ const test = async () => {
         iss,
         path.map((p) => [p.lat, p.lon]),
       )
+      // Independent values from Horizons, including 1 s samples at Saturn and Neptune.
+      const expected = [
+        348435.27, 184030.01, 721375.46, 160691.258, 107154.19, 29236.032,
+      ]
+      assert.equal(q.flybys.length, 6)
+      q.flybys.forEach(([label, time, distance], i) =>
+        assert.ok(
+          Math.abs(distance - expected[i]) < 0.05,
+          label + ' ' + time + ' ' + distance,
+        ),
+      )
+      assert.ok(q.joinError < 0.001, q.joinError)
       assert.ok(iss.every((v) => v[2] <= 2))
       assert.ok(
         Math.abs(q.a[1] - 1737.4 - 6545) < 5 &&

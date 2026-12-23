@@ -24,3 +24,11 @@ Pro sestavení jsou potřeba Node.js a Python 3. Příkazy `npm ci` a `python3 b
 První načtení se kontroluje v testech, velikost celého sestavení není omezena.
 
 Po instalaci závislostí lze spustit `node QA.cjs` pro kontrolu výpočtů a rozhraní a `node QA.cjs flight` pro kontrolu průletu. Cestu k Chromiu lze předat v proměnné prostředí `CHROMIUM`. Výchozí cesta je `/usr/bin/chromium`. Test používá softwarové vykreslování a místní soubory v simulovaném podadresáři webu. Referenční časy ISS v `assets/check` lze přepočítat ze souboru `assets/tle` pomocí `python3 reference.py` s balíčky Skyfield a sgp4.
+
+## Průlety Voyagerů
+
+Horizons, vektory ICRF v km a km/s, čas TDB, bez světelné korekce. Pro sondy −31 a −32 používáme středy 599, 699, 799 a 899. Kolem minima je krok jedna minuta, polohy mezi vzorky se dopočítají kubickou Hermitovou interpolací. Od dvou do 4,75 dne od průletu se dvě řady mísí polynomem pátého stupně s nulovou první i druhou derivací na koncích. Zkoušky a mise používají stejnou funkci polohy.
+
+Minima vycházejí u Voyageru 1 na 348 435,27 a 184 030,01 km. Pro Voyager 2 jsou to postupně 721 375,46, 160 691,26, 107 154,19 a 29 236,03 km. U Saturnu a Neptunu se výsledek liší od zadání o +13,26 a −4,97 km. Přímé sekundové vzorky z JPL pro Voyager_2_ST+refit2022_m, sat441l a nep098_merged dávají 160 691,258 km dne 26. 8. 1981 ve 03:24:57 TDB a 29 236,032 km dne 25. 8. 1989 ve 03:56:36 TDB.
+
+Referenční snímky z [NASA Image and Video Library](https://images.nasa.gov/) zachycují různé fáze průletu. NASA/JPL, PIA01384, ARC-1980-AC80-7003, PIA00371, ARC-1981-AC81-7068, PIA18182 a PIA01492. Použití podle pravidel NASA a JPL.
