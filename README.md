@@ -32,3 +32,9 @@ Horizons, vektory ICRF v km a km/s, čas TDB, bez světelné korekce. Pro sondy 
 Minima vycházejí u Voyageru 1 na 348 435,27 a 184 030,01 km. Pro Voyager 2 jsou to postupně 721 375,46, 160 691,26, 107 154,19 a 29 236,03 km. U Saturnu a Neptunu se výsledek liší od zadání o +13,26 a −4,97 km. Přímé sekundové vzorky z JPL pro Voyager_2_ST+refit2022_m, sat441l a nep098_merged dávají 160 691,258 km dne 26. 8. 1981 ve 03:24:57 TDB a 29 236,032 km dne 25. 8. 1989 ve 03:56:36 TDB.
 
 Referenční snímky z [NASA Image and Video Library](https://images.nasa.gov/) zachycují různé fáze průletu. NASA/JPL, PIA01384, ARC-1980-AC80-7003, PIA00371, ARC-1981-AC81-7068, PIA18182 a PIA01492. Použití podle pravidel NASA a JPL.
+
+## Starty
+
+- [NASA CR 61291, AS-506](https://ntrs.nasa.gov/citations/19690026499), tabulka 2.2, metrický profil výšky nad kulovou Zemí a inerciální rychlosti. Výška vůči rampě má odečtených 55,7 m. Rychlost inerciální soustavy zahrnuje rotaci Země, proto při startu ukazuje 409 m/s. Tabulky zachycují operační profil a neobsahují každou odchylku skutečného letu.
+- [Artemis II Press Kit](https://www.nasa.gov/artemis-ii-press-kit/), obrázek NASA s časem, rychlostí a výškou během vzletu. Použity hodnoty z grafu včetně času oddělení boosterů T+129 s a centrálního stupně T+495 s. Textová časová osa NASA se o 1–3 s liší. První výška nad rampou je odhad z rychlosti při opuštění věže. Profil mezi uzly je monotónní kubická interpolace. Bod dosažení rychlosti zvuku je odhad. Publikované číselné údaje NASA.
+- Směr letu, přechod na parkovací dráhu, rotace a vzdalování odhozených stupňů, světlo plamenů i pára jsou rekonstrukce. Všechny animace jsou funkcí času od startu.

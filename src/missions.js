@@ -1,3 +1,5 @@
+import { profile, boostPosition, events } from './profile'
+import { showLaunch } from './launch'
 import { flybys, voyager } from './flyby'
 import * as T from 'three'
 import {
@@ -116,10 +118,17 @@ export const missions = [
   return { n, desc, a }
 })
 for (const f of flybys) missions[f.mission].a[f.planet - 4][0] = f.t
+for (let i = 0; i < 2; i++) {
+  const m = missions[i]
+  m.base = m.a
+  m.a = m.base
+    .concat(events[i].map(([sec, title]) => [m.base[0][0] + sec * 1000, title]))
+    .sort((a, b) => a[0] - b[0])
+}
 export const site = (t) =>
   sphere(23.47297 * rad, 0.67408 * rad).applyQuaternion(orient(9, t))
 export function trajectory(i, t) {
-  let a = missions[i].a,
+  let a = missions[i].base || missions[i].a,
     earth = position(3, t),
     moon = position(9, t),
     r = site(t)
@@ -137,25 +146,17 @@ export function trajectory(i, t) {
       .multiplyScalar(6371)
   let sec = (t - a[0][0]) / 1000
   if (i === 1) {
-    if (t < a[1][0])
-      return earth.add(
-        cape
-          .applyAxisAngle(up, sec * 0.0008)
-          .multiplyScalar(
-            6371 + clamp(sec / 600) * 190 + Math.max(0, sec - 600) * 0.72,
-          ),
-      )
+    if (t < a[1][0]) {
+      let cur = boostPosition(i, t, sec),
+        w = clamp(1 - (a[1][0] - t) / 2400000)
+      return earth.add(cur.lerp(sample('ar', a[1][0]), w * w * (3 - 2 * w)))
+    }
     let end = time('2026-04-10 22:58')
     let v = sample('ar', t)
     if (t > end) v.lerp(touch, clamp((t - end) / (a.at(-1)[0] - end)))
     return earth.add(v)
   }
-  if (t < a[2][0])
-    return earth.add(
-      cape
-        .applyAxisAngle(up, sec * 0.001115)
-        .multiplyScalar(6371 + clamp(sec / 720) * 186),
-    )
+  if (t < a[2][0]) return earth.add(boostPosition(i, t, sec))
   let orbit = r
     .clone()
     .applyAxisAngle(up, ((t - a[5][0]) / 1000) * 0.00089)
@@ -165,7 +166,10 @@ export function trajectory(i, t) {
     return earth
       .lerp(moon, Math.pow(f, 0.69))
       .addScaledVector(up, Math.sin(pi * f) * 27000)
-      .addScaledVector(cape, (1 - f) * 6557)
+      .addScaledVector(
+        boostPosition(0, a[2][0], (a[2][0] - a[0][0]) / 1000),
+        1 - f,
+      )
       .addScaledVector(orbit, f)
   }
   if (t < a[10][0]) {
@@ -201,26 +205,8 @@ async function ship(key) {
   if (ships[key]) return
   ships[key] = true
   let g = new T.Group()
-  if (['saturnv', 'iss', 'voy'].includes(key)) {
-    let m = await model(key, { saturnv: 110.6, iss: 109, voy: 13 }[key], null)
-    g.add(m)
-  } else if (key === 'sls') {
-    let white = 0xe7e6df
-    geometry(g, new T.CylinderGeometry(4.2, 4.2, 63, 48), 0xb46023, 0, 32)
-    for (let x of [-6.25, 6.25]) {
-      geometry(g, new T.CylinderGeometry(1.86, 1.86, 49, 32), white, x, 25)
-      geometry(g, new T.ConeGeometry(1.86, 6, 32), white, x, 52)
-      for (let h of [3, 5, 13, 22, 32, 41, 48])
-        geometry(g, new T.CylinderGeometry(1.91, 1.91, 0.4, 32), 0x383430, x, h)
-    }
-    for (let [a, b, h, y, c] of [
-      [4.2, 4.2, 4, 62, white],
-      [2.5, 4.2, 10, 69, white],
-      [2.5, 2.5, 8, 78, white],
-      [0.5, 2.6, 6, 85, white],
-      [0.35, 0.35, 10, 93, white],
-    ])
-      geometry(g, new T.CylinderGeometry(a, b, h, 40), c, 0, y)
+  if (['iss', 'voy'].includes(key)) {
+    g.add(await model(key, key === 'iss' ? 109 : 13, null))
   } else {
     let steel = new T.MeshStandardMaterial({
       color: 0xb8bec3,
@@ -258,35 +244,6 @@ async function ship(key) {
   }
   let box = new T.Box3().setFromObject(g, true)
   g.position.sub(box.getCenter(V()))
-  if (key === 'sls' || key === 'saturnv') {
-    let pad = new T.Group(),
-      c = key === 'sls' ? 0x777e85 : 0xa83920
-    g.add(pad)
-    for (let x of [-4, 4])
-      for (let z of [-4, 4]) bar(pad, V(x, 0, z), V(x, 119, z), 0.46, c)
-    for (let h = 3; h < 116; h += 6) {
-      geometry(pad, new T.BoxGeometry(9, 0.37, 9), c, 0, h)
-      for (let x of [-4, 4]) bar(pad, V(x, h, -4), V(x, h + 6, 4), 0.25, c)
-      bar(pad, V(-4, h, 4), V(4, h + 6, 4), 0.25, c)
-      if (h % 18 === 3)
-        geometry(pad, new T.BoxGeometry(17, 1.2, 1.85), c, 9, h, 0)
-    }
-    geometry(pad, new T.BoxGeometry(56, 6, 48), 0x484c52, 14, -3)
-    pad.position.x = -16
-    let flame = geometry(
-      g,
-      new T.ConeGeometry(4, 51, 28),
-      new T.MeshBasicMaterial({
-        color: 0xffae51,
-        transparent: true,
-        opacity: 0.91,
-      }),
-      0,
-      -25,
-    )
-    flame.rotation.x = pi
-    g.userData = { pad, flame }
-  }
   foreground.add(g)
   ships[key] = g
   refresh()
@@ -365,6 +322,8 @@ export function openMission(i, j = 0, instant = false) {
         : j
           ? 600
           : 1
+  if (i < 2 && events[i].some(([sec]) => s.t === a[0][0] + sec * 1000))
+    s.rate = 1
   s.play = i === 4
   s.focus = i === 4 ? 3 : 9
   flight = 0
@@ -415,7 +374,7 @@ export function jumpBy(dir) {
   openMission(mIndex, j < 0 ? (dir > 0 ? a.length - 1 : 0) : j)
 }
 export function openLocal(mode) {
-  openMission(0, 7)
+  openMission(0, missions[0].a.indexOf(missions[0].base[7]))
   s.view = 'local'
   $('#timeline').hidden = true
   closePanel()
@@ -616,7 +575,7 @@ function localView(now) {
     renderer.autoClear = true
   }
 }
-function createRange() {
+function createRange(i) {
   let g = new T.Group()
   let sky = new T.Mesh(
     new T.SphereGeometry(16000, 32, 24),
@@ -721,20 +680,10 @@ export function shipView(i, t, focus, orbit = false) {
     to = shipPos.clone().sub(dest),
     range = to.length(),
     r = B[focus].r
-  let launch = i < 2 && t - missions[i].a[0][0] < 155000
-  let key =
-    i === 4
-      ? 'iss'
-      : i >= 2
-        ? 'voy'
-        : launch
-          ? i
-            ? 'sls'
-            : 'saturnv'
-          : i
-            ? 'orion'
-            : 'csm'
-  if (!ships[key]) ship(key)
+  const met = (t - missions[i].a[0][0]) / 1000
+  let launch = i < 2 && met >= 0 && met < (i ? 12284 : 11204)
+  let key = i === 4 ? 'iss' : i >= 2 ? 'voy' : i ? 'orion' : 'csm'
+  if (!launch && !ships[key]) ship(key)
   let outward = to.normalize(),
     right = up.clone().cross(outward).normalize(),
     realUp = V().crossVectors(outward, right)
@@ -777,9 +726,24 @@ export function shipView(i, t, focus, orbit = false) {
     y: -0.04,
     i: focus,
   }
-  if (!launch || orbit || !ships[key] || ships[key] === true || d > 50)
-    renderSpace(p)
-  else renderer.clear()
+  if (launch && !orbit) {
+    $('#marker').hidden = true
+    if (profile(i, met).h > 33000) {
+      p.from = shipPos.clone()
+      p.aim = shipPos
+        .clone()
+        .addScaledVector(right, 15000)
+        .addScaledVector(outward, -8000)
+      p.top = outward
+      p.fov = 52
+      p.dark = true
+      renderSpace(p)
+    }
+    for (let tag of document.querySelectorAll('.tag')) tag.hidden = true
+    showLaunch(i, met, createRange)
+    return
+  }
+  renderSpace(p)
   let m = ships[key]
   let projected = shipPos.clone().sub(p.from).divideScalar(d).project(cam)
   if (orbit) {
@@ -794,17 +758,7 @@ export function shipView(i, t, focus, orbit = false) {
   if (!m || m === true || d > 50) return
   for (let g of foreground.children) if (g.isGroup) g.visible = false
   m.visible = true
-  if (launch) {
-    m.quaternion.setFromUnitVectors(up, outward)
-    let elapsed = (t - missions[i].a[0][0]) / 1000
-    m.userData.pad.position.y = -1.85 * elapsed * elapsed
-    m.userData.flame.visible = elapsed > 0.01
-    m.userData.flame.scale.set(
-      1 + elapsed / 36,
-      1 + elapsed / 51,
-      1 + elapsed / 36,
-    )
-  } else {
+  {
     m.quaternion.copy(cam.quaternion)
     m.rotateY(i === 4 ? 1.18 : 0.64)
     m.rotateX(0.54)
@@ -812,43 +766,7 @@ export function shipView(i, t, focus, orbit = false) {
     m.rotateY(s.yaw)
     m.rotateX(s.tilt)
   }
-  if (rangeModel) rangeModel.visible = false
-  if (launch) {
-    if (!rangeModel) {
-      rangeModel = createRange()
-      foreground.add(rangeModel)
-    }
-    rangeModel.visible = true
-    let sec = (t - missions[i].a[0][0]) / 1000,
-      altitude = sec * sec * 1.84
-    rangeModel.position.y = -altitude - (i ? 49 : 55) - 6
-    let { sky, puffs } = rangeModel.userData
-    sky.position.y = altitude
-    sky.material.uniforms.alt.value = clamp(altitude / 20000)
-    let L = position(3, t).negate().normalize()
-    light.position.set(
-      L.dot(right),
-      Math.max(0.18, L.dot(outward)),
-      L.dot(realUp),
-    )
-    sky.material.uniforms.L.value.copy(light.position).normalize()
-    for (let p of puffs.children) {
-      let { h, a, r } = p.userData,
-        elapsed = Math.max(0, sec - h * 4)
-      let k = (0.38 + 0.62 * r) * Math.min(220, elapsed * 12)
-      p.position.set(Math.sin(a) * k, h * k * 0.43 + 4, Math.cos(a) * k)
-      p.scale.setScalar(Math.min(95, k * 1.32))
-      p.visible = k > 0
-    }
-    m.quaternion.identity()
-    m.userData.pad.position.y = -altitude
-    camDir.set(
-      Math.sin(0.56 + s.yaw) * Math.cos(e),
-      Math.sin(e),
-      Math.cos(0.56 + s.yaw) * Math.cos(e),
-    )
-    top = up
-  } else light.position.copy(shipPos).normalize().negate()
+  light.position.copy(shipPos).normalize().negate()
   lens.position.copy(camDir).multiplyScalar((d * 1e3 * 36) / fov)
   lens.fov = fov
   lens.aspect = innerWidth / innerHeight
@@ -875,7 +793,7 @@ export function chase() {
 export function renderMission(now) {
   let t = s.t,
     i = mIndex,
-    a = missions[i].a
+    a = missions[i].base || missions[i].a
   if (
     s.view === 'local' ||
     s.view === 'test' ||
@@ -939,6 +857,19 @@ export function renderMission(now) {
       focus === 3
         ? 'Země · ' + dist(Math.max(0, de - 6371)) + ' nad povrchem'
         : 'Měsíc · ' + dist(dm - 1737.4) + ' nad povrchem'
+    let met = (t - a[0][0]) / 1000
+    if (met >= 0 && met < (i ? 495 : 709.23)) {
+      let { h, v } = profile(i, met)
+      tele =
+        'T+' +
+        fmt(met, 1) +
+        ' s · ' +
+        dist(h / 1000) +
+        ' · ' +
+        fmt(v) +
+        ' m/s · ' +
+        (i ? 'profil SLS' : 'inerciální · AS-506')
+    }
     if (i === 0 || t < a[1][0] || t > time('2026-04-10 22:58'))
       tele += ' · model'
   }
