@@ -1,6 +1,8 @@
 # Sluneční soustava
 
-Český 3D prohlížeč pro WebGL 2. Web pro GitHub Pages používá větev `main`, adresář `/ (root)`. Rozhraní, výpočty a základní mapy jsou v `index.html`. Detailní mapy, fotografie a modely se načítají podle potřeby ze sousední složky `assets`. Při místním vývoji použijte statický HTTP server.
+[Otevřít Sluneční soustavu](https://petrflorian5.github.io/slunecni-soustava/) · [Výsledky všech 17 zkoušek](OVERENI.md)
+
+Český 3D prohlížeč pro WebGL 2. Vývoj probíhá ve větvi `main`. GitHub Pages používá kořen větve `gh-pages`. Rozhraní, výpočty a základní mapy jsou v `index.html`. Detailní mapy, fotografie a modely se načítají podle potřeby ze sousední složky `assets`. Při místním vývoji použijte statický HTTP server.
 
 ![Pohled na Saturn](nahled.jpg)
 
@@ -21,7 +23,7 @@ Pro sestavení jsou potřeba Node.js a Python 3. Příkazy `npm ci` a `python3 b
 
 ## Ověření
 
-První načtení se kontroluje v testech, velikost celého sestavení není omezena.
+Testy kontrolují limit 10 MB pro první načtení. Velikost celého sestavení není omezena. Postup ověření publikované i samostatné verze je v [protokolu](OVERENI.md).
 
 Po instalaci závislostí lze spustit `node QA.cjs` pro kontrolu výpočtů a rozhraní a `node QA.cjs flight` pro kontrolu průletu. Cestu k Chromiu lze předat v proměnné prostředí `CHROMIUM`. Výchozí cesta je `/usr/bin/chromium`. Test používá softwarové vykreslování a místní soubory v simulovaném podadresáři webu. Referenční časy ISS v `assets/check` lze přepočítat ze souboru `assets/tle` pomocí `python3 reference.py` s balíčky Skyfield a sgp4.
 
@@ -56,3 +58,7 @@ Průchod atmosférou, záření plazmatu, rozvinutí brzdicích a hlavních pad�
 - Východ Země používá 288 dlaždic LROC WAC v jižní oblasti odvrácené strany, úroveň 8, sloupce 388–411 a řádky 137–148. Byly spojeny a zmenšeny na 4096 × 2048 px. Poloha kamery je odvozena z obzoru, polohy Země a souřadnic kráteru [Anders’ Earthrise](https://planetarynames.wr.usgs.gov/Feature/11867). Snímek NASA AS08-14-2383 slouží pouze ke srovnání. Oblaka, expozice, nasvícení detailů v mozaice a profil okraje Měsíce se liší.
 - Skafandr pochází ze [sbírky Smithsonian](https://3d.si.edu/object/3d/armstrong-space-suit:d8c63ba6-4ebc-11ea-b77f-2e728ce88125), National Air and Space Museum, CC0. Jde o předlohu Neila Armstronga. Batoh, seismometr a sluneční články jsou rekonstrukce. Z měřítka na GPN-2000-001102 vychází odhad vzdálenosti kamery přibližně 38 m od modulu a 7,9 m od astronauta. Úhel a vzdálenost jsou nastaveny podle kompozice, přesné souřadnice fotografa nejsou ověřené.
 - Samostatný soubor pro použití bez připojení je větší než úvodní načtení webu. Na webu se objem úvodního načtení počítá z délek skutečně vyžádaných souborů do prvního měření. Údaj nezahrnuje záhlaví, mezipaměť ani úsporu HTTP kompresí.
+
+## Dráha u Měsíce
+
+`src/lunar.js` odhaduje let v souřadnicích Měsíce se západním směrem a délkou kladnou k východu. Mezi časy z NASA SP-4029 interpoluje přibližné vzdálenosti 480 km před přistáním a 300 km po vzletu podle zadání. Zeměpisná šířka je zjednodušená na rovnoběžku místa přistání. Délka při spojení a relativní rychlosti jsou odhady. Při spojení mají obě interpolace společnou polohu i tečnu. `node Kroky.cjs 1` přepočítá z vykreslovaných vektorů polohy pod loděmi a ověří směr, osvětlení, výšku i návaznost.

@@ -1,3 +1,4 @@
+import { longitude, siteLat, siteLon } from './lunar'
 import {
   lunarStack,
   formation,
@@ -152,7 +153,7 @@ for (let i = 0; i < 2; i++) {
 }
 export const site = (t) =>
   sphere(23.47297 * rad, 0.67408 * rad).applyQuaternion(orient(9, t))
-export function trajectory(i, t) {
+export function trajectory(i, t, csm = false) {
   let a = missions[i].base || missions[i].a,
     earth = position(3, t),
     moon = position(9, t),
@@ -197,16 +198,9 @@ export function trajectory(i, t) {
     return earth.add(v)
   }
   if (t < a[2][0]) return earth.add(boostPosition(i, t, sec))
-  let orbit = r
-    .clone()
-    .applyAxisAngle(
-      up,
-      (sec < 369940 ? -1 : 1) *
-        0.00089 *
-        (sec < 369940
-          ? Math.max(0, 369940 - sec) ** 2 / Math.max(755, 369940 - sec)
-          : Math.max(0, sec - 447720) ** 2 / Math.max(872, sec - 447720)),
-    )
+  const lon = longitude(sec, csm)
+  let orbit = sphere(lon * rad, siteLat * rad)
+    .applyQuaternion(orient(9, t))
     .multiplyScalar(1849)
   if (t < a[3][0]) {
     let f = clamp((t - a[2][0]) / (a[3][0] - a[2][0]))
@@ -220,6 +214,7 @@ export function trajectory(i, t) {
       .addScaledVector(orbit, f)
   }
   if (t < a[10][0]) {
+    if (csm) return moon.add(orbit)
     if (t >= a[5][0] && t < a[8][0]) return moon.addScaledVector(r, 1737.4)
     return moon.add(
       orbit.normalize().multiplyScalar(1737.4 + lunarHeight(sec) * 0.001),
@@ -759,6 +754,17 @@ export function shipView(i, t, focus, orbit = false) {
   } else if (!launch && range > r * 6 && range < r * 500)
     fov = clamp((580 * r) / range, 5, 36)
   else if (!launch && range < r * 1.4) camDir.applyAxisAngle(realUp, 0.94)
+  if (orbit && focus === 9 && i === 0) {
+    let pole = axis(9, t).pole
+    let across = V().crossVectors(pole, outward).normalize()
+    camDir = outward
+      .clone()
+      .applyAxisAngle(pole, s.yaw - 0.51)
+      .applyAxisAngle(across, s.tilt - 0.24)
+    top = pole
+    aim = dest.clone().addScaledVector(outward, r * 0.38)
+    d = r * 4.25 * s.zoom
+  }
   if (launch) {
     top = outward
     camDir
@@ -928,4 +934,19 @@ export function renderMission(now) {
   }
   $('#tele').textContent = tele
   shipView(i, t, focus, i !== 4 && overview)
+}
+
+// Sample the actual rendered position in a Moon-fixed frame (east positive).
+window.lunarTrack = (met, csm = false) => {
+  const t = missions[0].a[0][0] + met * 1000
+  const moon = position(9, t),
+    v = trajectory(0, t, csm).sub(moon)
+  const sun = v.clone().normalize().dot(moon.clone().normalize().negate())
+  const local = v.applyQuaternion(orient(9, t).invert())
+  return {
+    lon: Math.atan2(-local.z, local.x) / rad,
+    lat: Math.asin(local.y / local.length()) / rad,
+    h: local.length() - 1737.4,
+    sun,
+  }
 }
