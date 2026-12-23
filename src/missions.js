@@ -1,3 +1,4 @@
+import { craft, aerial } from './hardware'
 import { profile, boostPosition, events } from './profile'
 import { showLaunch } from './launch'
 import { flybys, voyager } from './flyby'
@@ -208,42 +209,10 @@ async function ship(key) {
   if (['iss', 'voy'].includes(key)) {
     g.add(await model(key, key === 'iss' ? 109 : 13, null))
   } else {
-    let steel = new T.MeshStandardMaterial({
-      color: 0xb8bec3,
-      metalness: 0.45,
-      roughness: 0.27,
-    })
-    geometry(g, new T.CylinderGeometry(2.4, 2.4, 4.7, 64), steel)
-    geometry(g, new T.CylinderGeometry(0.56, 2.52, 3.2, 64), 0xeeeeec, 0, 3.92)
-    geometry(g, new T.CylinderGeometry(1.5, 2, 1.8, 36), 0x494950, 0, -3.15)
-    for (let j = 0; j < 20; j++) {
-      let a = (j * pi) / 10
-      bar(
-        g,
-        V(2.41 * Math.cos(a), -2.27, 2.41 * Math.sin(a)),
-        V(2.41 * Math.cos(a), 2.2, 2.41 * Math.sin(a)),
-        0.034,
-        0xe9e9df,
-      )
-    }
-    if (key === 'orion')
-      for (let j = 0; j < 4; j++) {
-        let f = new T.Group()
-        g.add(f)
-        f.rotation.y = (j * pi) / 2
-        bar(f, V(0, 0, 0), V(9, 0, 0), 0.09, 0xbfbfbf)
-        for (let k = 0; k < 14; k++)
-          geometry(
-            f,
-            new T.BoxGeometry(0.435, 0.1, 2.2),
-            0x283154,
-            3.5 + k * 0.46,
-            0,
-          )
-      }
+    g = await craft(key === 'orion')
   }
   let box = new T.Box3().setFromObject(g, true)
-  g.position.sub(box.getCenter(V()))
+  if (key === 'voy' || key === 'iss') g.position.sub(box.getCenter(V()))
   foreground.add(g)
   ships[key] = g
   refresh()
@@ -592,61 +561,7 @@ function createRange(i) {
   )
   g.add(sky)
   let rng = random(350)
-  let mat = drawMap(1024, 1024, (c, w, h) => {
-    c.fillStyle = '#777b58'
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 32000; i++) {
-      c.fillStyle = rng() > 0.5 ? '#bec17d44' : '#26342038'
-      c.fillRect(rng() * w, rng() * w, 1 + rng() * 7, 1 + rng() * 4)
-    }
-    c.fillStyle = '#4b6982'
-    c.fillRect(0, 0, 180, h)
-    c.fillRect(0, 40, 340, 270)
-    c.strokeStyle = '#96918a'
-    c.lineWidth = 7
-    c.beginPath()
-    c.moveTo(506, 1024)
-    c.lineTo(506, 467)
-    c.lineTo(640, 398)
-    c.lineTo(1024, 398)
-    c.stroke()
-    c.fillStyle = '#898279'
-    c.fillRect(433, 452, 158, 123)
-    for (let i = 0; i < 31; i++) {
-      let x = rng() * 110 + 435,
-        z = rng() * 109 + 460
-      c.fillStyle = '#3637384f'
-      c.fillRect(x + 4, z + 3, 7, 5)
-      c.fillStyle = '#ccc7c1'
-      c.fillRect(x, z, 7, 5)
-    }
-    c.fillStyle = '#989494'
-    c.fillRect(480, 480, 64, 64)
-  })
-  mat.colorSpace = T.SRGBColorSpace
-  let terrain = geometry(
-    g,
-    new T.PlaneGeometry(6000, 6000),
-    new T.MeshStandardMaterial({ map: mat }),
-    0,
-    -3,
-  )
-  terrain.rotation.x = -pi / 2
-  geometry(
-    g,
-    new T.CylinderGeometry(106, 132, 9, 12),
-    0x6f6f65,
-    0,
-    -1,
-  ).receiveShadow = true
-  for (let j = 0; j < 5; j++) {
-    let a = j * 1.25,
-      dx = Math.sin(a) * 179,
-      z = Math.cos(a) * 179
-    geometry(g, new T.CylinderGeometry(9, 9, 13, 28), 0xb2b0af, dx, 6, z)
-    geometry(g, new T.SphereGeometry(9, 24, 16), 0xbebdbc, dx, 12, z).scale.y =
-      0.38
-  }
+  aerial(g, i)
   let plume = drawMap(64, 64, (c) => {
     let gr = c.createRadialGradient(32, 32, 3, 32, 32, 32)
     gr.addColorStop(0, '#fffaefee')
@@ -695,8 +610,9 @@ export function shipView(i, t, focus, orbit = false) {
     .addScaledVector(right, Math.sin(a))
     .multiplyScalar(Math.cos(e))
     .addScaledVector(realUp, Math.sin(e))
-  let d = [0.028, 0.06, 0.035, 0.035, 0.27][i] * s.zoom
+  let d = [0.028, 0.05, 0.035, 0.035, 0.27][i] * s.zoom
   if (launch) d = 0.366 * s.zoom * (mobile() ? 1.12 : 1)
+  if (i < 2 && mobile()) d *= 1.53
   let aim = shipPos.clone(),
     top = realUp,
     fov = 36
@@ -760,8 +676,8 @@ export function shipView(i, t, focus, orbit = false) {
   m.visible = true
   {
     m.quaternion.copy(cam.quaternion)
-    m.rotateY(i === 4 ? 1.18 : 0.64)
-    m.rotateX(0.54)
+    m.rotateY(i === 4 ? 1.18 : i === 1 ? 0.06 : 0.64)
+    m.rotateX(i === 1 ? 1.14 : 0.54)
     m.rotateZ(i === 4 ? -0.85 : -0.33)
     m.rotateY(s.yaw)
     m.rotateX(s.tilt)

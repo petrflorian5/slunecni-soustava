@@ -2,6 +2,27 @@ import { panel, btn, row, pair, $ } from './main'
 import { read } from './core'
 const sources = [
   [
+    'Kosmodrom · USGS',
+    'https://www.usgs.gov/programs/national-geospatial-program/national-map',
+    'USGS Imagery Only, veřejná data The National Map. Novější letecké snímky obou ramp a pobřeží. Dobové věže, okolní stavby a nosiče jsou odhady.',
+  ],
+  [
+    'Columbia · Smithsonian',
+    'https://3d.si.edu/object/3d/command-module-apollo-11:d8c6457e-4ebc-11ea-b77f-2e728ce88125',
+    'National Air and Space Museum, CC0. Sken pláště po návratu. Servisní modul, Orion a ESM jsou vlastní rekonstrukce.',
+  ],
+  [
+    'Apollo 11 · NASA',
+    'https://ntrs.nasa.gov/citations/19690026499',
+    'CR 61291, tabulka 2.2. Operační profil AS-506, inerciální rychlost a výška od rampy. Veřejné číselné údaje NASA.',
+  ],
+  [
+    'Artemis II · NASA',
+    'https://www.nasa.gov/artemis-ii-press-kit/',
+    'Profil podle grafu NASA pro vzlet. Časy mezi známými hodnotami, první metry, zážehy, natočení a pohyb odhozených stupňů jsou rekonstrukce. Veřejné číselné údaje NASA.',
+  ],
+
+  [
     'JPL Solar System Dynamics',
     'https://ssd.jpl.nasa.gov/sats/elem/',
     'Střední elementy a fyzikální údaje. Sjednocený katalog k 22. 12. 2026 zahrnuje 456 měsíců osmi planet a 5 měsíců Pluta. U měsíce Puck bereme epochu 2025, u S/2009 S 1 odhad podle IAUC 9091. JPL-Caltech, publikované číselné údaje. Neznámé poloměry zastupuje 1 km.',

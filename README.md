@@ -38,3 +38,9 @@ Referenční snímky z [NASA Image and Video Library](https://images.nasa.gov/) 
 - [NASA CR 61291, AS-506](https://ntrs.nasa.gov/citations/19690026499), tabulka 2.2, metrický profil výšky nad kulovou Zemí a inerciální rychlosti. Výška vůči rampě má odečtených 55,7 m. Rychlost inerciální soustavy zahrnuje rotaci Země, proto při startu ukazuje 409 m/s. Tabulky zachycují operační profil a neobsahují každou odchylku skutečného letu.
 - [Artemis II Press Kit](https://www.nasa.gov/artemis-ii-press-kit/), obrázek NASA s časem, rychlostí a výškou během vzletu. Použity hodnoty z grafu včetně času oddělení boosterů T+129 s a centrálního stupně T+495 s. Textová časová osa NASA se o 1–3 s liší. První výška nad rampou je odhad z rychlosti při opuštění věže. Profil mezi uzly je monotónní kubická interpolace. Bod dosažení rychlosti zvuku je odhad. Publikované číselné údaje NASA.
 - Směr letu, přechod na parkovací dráhu, rotace a vzdalování odhozených stupňů, světlo plamenů i pára jsou rekonstrukce. Všechny animace jsou funkcí času od startu.
+
+## Kosmodrom a lodě
+
+Mapy USGS Imagery Only z [The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) jsou složeny z dlaždic na úrovni 16 pro rampy a 12 pro pobřeží. Podklady USGS pro veřejné použití, původní snímky mohou podléhat podmínkám dodavatelů uvedeným v metadatech USGS. Zachycují novější stav, některé budovy v podkladu v roce 1969 nestály. Každý detail rampy pokrývá 3,22 km, pobřeží 51,53 km.
+
+Vnější plášť [Columbie](https://3d.si.edu/object/3d/command-module-apollo-11:d8c6457e-4ebc-11ea-b77f-2e728ce88125) je z modelu National Air and Space Museum, Smithsonian Institution, Open Access CC0. Zachovává stopy návratu i v pohledech před přistáním. Servisní sekce, Orion s ESM, nosiče, ramena věží a vybavení ramp jsou vlastní geometrické rekonstrukce. Zdroje pro porovnání zahrnují KSC-20260210-PH-JBS01-0080, AS11-37-5445, S69-27741 a snímky startů NASA.

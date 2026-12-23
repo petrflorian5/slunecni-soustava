@@ -1,3 +1,4 @@
+import { gantry, wings, batch } from './hardware'
 import * as T from 'three'
 import {
   V,
@@ -283,6 +284,25 @@ function vehicle(root, i) {
       i ? 198 : 197,
       i ? 201 : 200,
     )
+  let solar = i ? wings(top) : []
+  if (i) {
+    for (let side of [-1, 1]) {
+      for (let h of [6, 14, 55])
+        bar(core, V(side * 3.86, h, 0), V(side * 5.45, h + 1.5, 0), 0.24, steel)
+      for (let z of [1.01, 1.38])
+        bar(core, V(side * 3.99, 4, z), V(side * 3.99, 57, z), 0.148, 0xc17a3b)
+    }
+    for (let j = 0; j < 68; j++) {
+      let a = (pi * j) / 34
+      bar(
+        core,
+        V(Math.sin(a) * 4.2, 45, Math.cos(a) * 4.2),
+        V(Math.sin(a) * 4.2, 50, Math.cos(a) * 4.2),
+        0.079,
+        0xac5728,
+      )
+    }
+  }
   return {
     tree,
     run(t, h) {
@@ -299,6 +319,11 @@ function vehicle(root, i) {
         g.rotation.z =
           u * (side ? -0.024 * Math.sign(side) : tower ? 0.11 : 0.007)
       }
+      for (let arm of solar) {
+        arm.visible = t > 198
+        arm.rotation.z = -(1 - clamp((t - 1200) / 130)) * pi * 0.5
+        arm.scale.x = 0.32 + 0.68 * clamp((t - 1200) / 130)
+      }
       for (let fn of motors) fn(t, h)
 
       if ((!i && t >= 9857.5 && t <= 10204) || (i && t >= 6477 && t < 6780))
@@ -314,16 +339,8 @@ function init(i, createRange) {
     sun = new T.DirectionalLight(0xfff1d8, 3.5),
     pad = group(land, 16, 6, 0)
   root.add(land, sun, new T.HemisphereLight(0xcce3ff, 0xd1bbac, 1.12))
-  let c = i ? 0xb7b9b8 : 0xb63218
-  for (let x of [-4, 4])
-    for (let z of [-4, 4]) bar(pad, V(x, 0, z), V(x, 119, z), 0.4, c)
-  for (let h = 2; h < 116; h += 6) {
-    box(pad, 9, 0.4, 9, 0, h, 0, c)
-    for (let x of [-4, 4]) bar(pad, V(x, h, 4), V(x, h + 6, -4), 0.25, c)
-    bar(pad, V(-4, h, 4), V(4, h + 6, 4), 0.25, c)
-    if (h % 18 === 2) box(pad, 15, 1, 1.8, -8, h, 0, c)
-  }
-  box(pad, 54, 6, 42, -16, -3, 0, 0x505054)
+  let arms = gantry(pad, i)
+  pad.userData.arms = arms
   let camera = new T.PerspectiveCamera(35, 1, 0.12, 120000)
   return { root, v, land, camera, sun, pad }
 }
@@ -339,12 +356,22 @@ export function showLaunch(i, t, createRange) {
   v.tree.rotation.z = -angle
   v.tree.position.applyAxisAngle(V(0, 0, 1), -angle)
   v.run(t, h)
+  pad.userData.arms.forEach(
+    (g, j) => (g.rotation.y = -smooth((t + 0.4 + j * 0.125) / 3) * 1.32),
+  )
   land.position.y = -h - pivot - 6
   let { sky, puffs } = land.userData
   sky.position.y = -land.position.y
   sky.material.uniforms.alt.value = clamp(h / 26000)
-  sun.position.set(0.66, 0.65, 0.82)
+  sun.position.set(-0.64, 0.48, 0.79)
   sky.material.uniforms.L.value.copy(sun.position).normalize()
+  if (i) {
+    sun.color.setRGB(1, 0.7, 0.39)
+    sky.material.uniforms.alt.value = Math.max(
+      0.56,
+      sky.material.uniforms.alt.value,
+    )
+  }
   for (let p of puffs.children) {
     let { h: b, a, r } = p.userData,
       elapsed = Math.max(0, t - b * 4)
@@ -361,7 +388,13 @@ export function showLaunch(i, t, createRange) {
     ),
     az = s.yaw - 0.32
   let near = 1 - smooth((t - 10) / 40)
-  let d = (248 + 54 * near - 72 * c1 - 60 * c2) * s.zoom
+  let d =
+    (248 +
+      54 * near -
+      72 * c1 -
+      60 * c2 -
+      50 * smooth((t - (i ? 530 : 584)) / 25)) *
+    s.zoom
   camera.aspect = innerWidth / innerHeight
   camera.position
     .set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e))
