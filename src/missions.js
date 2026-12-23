@@ -328,7 +328,6 @@ export function missionPanel() {
         'Orbit',
       ),
   )
-  prepare()
 }
 export function eventPanel(i) {
   const m = missions[i]
@@ -368,7 +367,7 @@ export function openMission(i, j = 0, instant = false) {
   $('#sky').hidden = true
   $('#compare').hidden = true
   closePanel()
-  prepare()
+  if (i === 0) prepare()
   if (i === 4) {
     $('#timeline').hidden = true
     $('#status').innerHTML =

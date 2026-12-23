@@ -14,7 +14,17 @@ const test = async () => {
   })
   const errors = []
   const page = await b.newPage({ viewport: { width: 720, height: 580 } })
-  await page.context().setOffline(true)
+  const base = 'https://example.test/slunecni-soustava/'
+  const requests = []
+  await page.route('**/*', async (r) => {
+    let u = r.request().url()
+    if (!u.startsWith(base)) return r.abort()
+    let path = decodeURIComponent(u.slice(base.length)) || 'index.html'
+    if (path !== 'index.html' && !/^assets[/][A-Za-z0-9._-]+$/.test(path))
+      return r.abort()
+    requests.push(path)
+    return r.fulfill({ path })
+  })
   page.on('pageerror', (e) => {
     errors.push(e.message)
     console.error(e.message)
@@ -26,18 +36,18 @@ const test = async () => {
     }
   })
   page.on('request', (req) => {
-    if (/^https?:/.test(req.url())) errors.push(req.url())
+    if (/^https?:/.test(req.url()) && !req.url().startsWith(base))
+      errors.push(req.url())
   })
   fs.mkdirSync('tests', { recursive: true })
-  let body = fs.readFileSync(
-    fs.existsSync('Slunecni-soustava.html')
-      ? 'Slunecni-soustava.html'
-      : 'index.html',
-    'utf8',
-  )
+  let body = fs.readFileSync('index.html', 'utf8')
   try {
-    await page.setContent(body)
+    await page.goto(base)
     await page.waitForFunction(() => window.ready)
+    await page.waitForTimeout(500)
+    let size = requests.reduce((sum, n) => sum + fs.statSync(n).size, 0)
+    console.log('První načtení', size, requests)
+    assert.ok(size < 10e6 && !requests.some((n) => n.endsWith('.glb')))
     const act = (x) => page.evaluate((x) => app.act(x), x)
     const capture = async (name, delay = 240) => {
       await page.waitForTimeout(delay)

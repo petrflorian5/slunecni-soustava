@@ -17,9 +17,15 @@ const { chromium } = require('playwright-core')
   page.on('console', (m) => console.log(m.text().slice(0, 1100)))
   page.on('pageerror', (m) => console.log('ERROR', m))
   try {
-    await page.setContent(
-      require('fs').readFileSync('Slunecni-soustava.html', 'utf8'),
-    )
+    const root='https://example.test/slunecni-soustava/'
+    await page.route('**/*',r=>{
+      let u=r.request().url()
+      if(!u.startsWith(root))return r.abort()
+      let path=decodeURIComponent(u.slice(root.length))||'index.html'
+      if(path!=='index.html'&&!/^assets[/][A-Za-z0-9._-]+$/.test(path))return r.abort()
+      return r.fulfill({path})
+    })
+    await page.goto(root)
     await page.waitForFunction(() => window.ready, null, { timeout: 30000 })
     for (let item of process.argv.slice(2)) {
       let [name, ...a] = item.split(':')

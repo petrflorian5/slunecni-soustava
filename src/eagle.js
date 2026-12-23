@@ -2,7 +2,7 @@ import * as T from 'three'
 import {
   V,
   model,
-  unpack,
+  bytes,
   url,
   clamp,
   geometry,
@@ -19,7 +19,7 @@ export async function land() {
   let [lm, man] = await Promise.all([model('lm', 7.04), model('astro', 1.9)])
   local.add(lm, man)
   man.position.set(-4.5, 0, 3)
-  let dem = unpack('nac.dem'),
+  let dem = await bytes('nac.dem'),
     img = new Image()
   img.src = url('regolith.webp')
   await img.decode()

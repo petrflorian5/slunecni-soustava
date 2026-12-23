@@ -71,7 +71,7 @@ export function credits() {
   panel(
     'sources',
     'Zdroje a přesnost',
-    '<p>Všechny výpočty a modely běží bez sítě. Odkazy níže vedou k původním zdrojům.</p><h3>Co je modelované</h3><p>Poměr vzdáleností a rozměrů zachováváme ve vesmíru. Značky, odlesky, měřítko lodí v detailu a ilustrace v laboratoři jsou zvýrazněné. Ostatní měsíce mají přibližné Keplerovy dráhy bez poruch a precese.</p><p>Pozice posádky Apolla 11 a krátké úseky kolem startu a návratu jsou rekonstrukce. Vektory Voyagerů končí v prosinci 2027, u Artemis II pokrývají 2.–10. dubna 2026. Mimo tabulku se drží krajní vzorek. Hlavní přístroje, rampy, SLS, Orion a Columbia jsou zjednodušené.</p><p>Atmosféra používá přiblížení jednonásobného rozptylu. Oblaka vycházejí z jedné mapy hustoty. Osvětlení a dráhy nejsou určeny k navigaci.</p>' +
+    '<p>Výpočty probíhají v prohlížeči. Web načítá detaily z adresáře assets. Samostatná verze je obsahuje přímo. Odkazy níže vedou k původním zdrojům.</p><h3>Co je modelované</h3><p>Poměr vzdáleností a rozměrů zachováváme ve vesmíru. Značky, odlesky, měřítko lodí v detailu a ilustrace v laboratoři jsou zvýrazněné. Ostatní měsíce mají přibližné Keplerovy dráhy bez poruch a precese.</p><p>Pozice posádky Apolla 11 a krátké úseky kolem startu a návratu jsou rekonstrukce. Vektory Voyagerů končí v prosinci 2027, u Artemis II pokrývají 2.–10. dubna 2026. Mimo tabulku se drží krajní vzorek. Hlavní přístroje, rampy, SLS, Orion a Columbia jsou zjednodušené.</p><p>Atmosféra používá přiblížení jednonásobného rozptylu. Oblaka vycházejí z jedné mapy hustoty. Osvětlení a dráhy nejsou určeny k navigaci.</p>' +
       sources
         .map(
           ([n, link, desc]) =>

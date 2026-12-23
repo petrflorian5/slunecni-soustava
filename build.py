@@ -1,4 +1,4 @@
-"""Bundle all models, textures, fonts and orbital data into a single offline page."""
+"""Build GitHub Pages by default, or use --offline to embed every asset."""
 from pathlib import Path
 import base64
 import json
@@ -15,8 +15,18 @@ subprocess.run(
     check=True,
     cwd=root,
 )
+offline = "--offline" in sys.argv
 packed = {}
 for asset in sorted((root / "assets").iterdir()):
+    name = asset.name
+    deferred = (
+        asset.suffix in {".glb", ".wasm", ".js", ".dem", ".jpg"}
+        or name in {"wac.webp", "regolith.webp", "lift.webp", "sls.webp"}
+        or (name.endswith(".webp") and not name[:-5].isdigit() and name != "mw.webp")
+    )
+    if deferred and not offline:
+        packed[name] = True
+        continue
     # Raw DEFLATE streams are unpacked by fflate only when requested.
     stream = zlib.compress(asset.read_bytes(), 9)[2:-4]
     packed[asset.name] = base64.b64encode(stream).decode("ascii")
@@ -29,10 +39,6 @@ js = (scratch / "out.js").read_text(encoding="utf-8").replace("</script", r"<\/s
 page = page.replace("/*CODE*/", js)
 payload = page.encode("utf-8")
 payload = payload.replace(b"0xEEEEEEEE", f"0x{len(payload):08x}".encode("ascii"))
-if len(payload) >= 10_000_000:
-    raise ValueError(f"Velikost překročila 10 MB ({len(payload)} bajtů).")
-(root / "Slunecni-soustava.html").write_bytes(payload)
-if len(sys.argv) > 1:
-    (root / "versions").mkdir(exist_ok=True)
-    (root / "versions" / f"{sys.argv[1]}.html").write_bytes(payload)
-print(f"{len(payload)} B")
+output = root / ("Slunecni-soustava.html" if offline else "index.html")
+output.write_bytes(payload)
+print(f"{output.name} · {len(payload):,} B")

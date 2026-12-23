@@ -13,16 +13,41 @@ export function unpack(n) {
   return inflateSync(z)
 }
 export const read = (n) => new TextDecoder().decode(unpack(n))
+const assetPath = (n) => './assets/' + encodeURIComponent(n)
+const pending = new Map()
+export function bytes(n) {
+  if (PACK[n] !== true) return Promise.resolve(unpack(n))
+  if (!pending.has(n))
+    pending.set(
+      n,
+      fetch(assetPath(n))
+        .then((response) => {
+          if (!response.ok) throw Error(n + ' · ' + response.status)
+          return response.arrayBuffer()
+        })
+        .then((data) => new Uint8Array(data))
+        .catch((e) => {
+          pending.delete(n)
+          throw e
+        }),
+    )
+  return pending.get(n)
+}
 export const url = (n, type = 'image/webp') =>
-  URL.createObjectURL(new Blob([unpack(n)], { type }))
+  PACK[n] === true
+    ? assetPath(n)
+    : URL.createObjectURL(new Blob([unpack(n)], { type }))
 const dr = new DRACOLoader()
 dr.setWorkerLimit(2)
 dr._loadLibrary = async (n, t) =>
-  t === 'text' ? read(n) : unpack(n).slice().buffer
+  t === 'text'
+    ? new TextDecoder().decode(await bytes(n))
+    : (await bytes(n)).slice().buffer
 const loader = new GLTFLoader().setDRACOLoader(dr)
 export async function model(n, size, axis = 'y') {
-  const root = (await loader.parseAsync(unpack(n + '.glb').slice().buffer, ''))
-    .scene
+  const root = (
+    await loader.parseAsync((await bytes(n + '.glb')).slice().buffer, '')
+  ).scene
   if (n === 'iss')
     for (let m of [...root.children[0].children])
       if (/^bended|^pCylinder/.test(m.name)) m.removeFromParent()
@@ -35,7 +60,7 @@ export async function model(n, size, axis = 'y') {
   const box = new T.Box3().setFromObject(root, true),
     s = box.getSize(V()),
     k = size / (axis ? s[axis] : Math.max(...s.toArray()))
-  console.log(n, JSON.stringify(s), k)
+
   let g = new T.Group()
   g.add(root)
   g.scale.setScalar(k)
