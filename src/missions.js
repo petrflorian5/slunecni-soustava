@@ -633,17 +633,57 @@ function createRange(i) {
  gl_FragColor=vec4(c,1.);}`,
     }),
   )
+  sky.renderOrder = -100
   g.add(sky)
   let rng = random(350)
   aerial(g, i)
-  let plume = drawMap(64, 64, (c) => {
-    let gr = c.createRadialGradient(32, 32, 3, 32, 32, 32)
-    gr.addColorStop(0, '#fffaefee')
-    gr.addColorStop(0.6, '#e1dbcea1')
-    gr.addColorStop(1, '#c7c3b800')
-    c.fillStyle = gr
-    c.fillRect(0, 0, 64, 64)
+  // Bake a turbulent volume into a soft, shaded sprite once per pad.
+  const plume = drawMap(192, 192, (c, w, h) => {
+    const noise = Float32Array.from({ length: 65536 }, () => rng() - 0.5)
+    const n = (x, y) => noise[(x & 255) + ((y & 255) << 8)]
+    function field(x, y) {
+      let z = 0,
+        amplitude = 0.59
+      for (let j = 0; j < 6; j++) {
+        let a = Math.floor(x),
+          b = Math.floor(y),
+          u = smooth(x - a),
+          v = smooth(y - b)
+        z +=
+          amplitude *
+          ((1 - v) * (n(a, b) * (1 - u) + n(a + 1, b) * u) +
+            v * (n(a, b + 1) * (1 - u) + n(a + 1, b + 1) * u))
+        amplitude *= 0.57
+        let q = x
+        x = 1.65 * x + 1.23 * y + 10
+        y = -1.23 * q + 1.65 * y
+      }
+      return z
+    }
+    let pixels = c.createImageData(w, h),
+      data = pixels.data
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        let x = (i * 2) / w - 1,
+          y = (j * 2) / h - 1,
+          d = x * x + y * y,
+          f = field(x * 5, y * 5)
+        let depth = 0.63 + f * 0.68 - d,
+          k = (w * j + i) * 4
+        let light = clamp(
+          0.65 -
+            0.22 * y -
+            0.18 * x +
+            0.8 * f +
+            0.09 * Math.sqrt(Math.max(0, depth)),
+        )
+        data[k] = data[k + 1] = data[k + 2] = light * 255
+        data[k + 3] = 255 * smooth((depth + 0.12) / 0.28) * smooth((1 - d) * 5)
+      }
+    c.putImageData(pixels, 0, 0)
   })
+  plume.colorSpace = T.SRGBColorSpace
+  plume.wrapS = plume.wrapT = T.ClampToEdgeWrapping
   let puffs = new T.Group()
   g.add(puffs)
   for (let j = 0; j < 85; j++) {

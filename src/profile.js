@@ -87,6 +87,8 @@ function curve(a, t, k) {
     dt = r[0] - l[0],
     x = (t - l[0]) / dt
   function slope(i) {
+    if (a === sls && i === 0 && k === 2) return a[1][k] / 9
+    if (a === sls && i === 1) return k === 2 ? a[1][k] / 9 : a[1][2]
     if (i === 0) return 0
     let b = a[i],
       c = a[i - 1],

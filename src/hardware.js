@@ -18,7 +18,13 @@ const black = 0x181818,
 export function batch(root) {
   const bins = new Map()
   for (let item of root.children.slice()) {
-    if (!item.isMesh || item.material.map || item.isInstancedMesh) continue
+    if (
+      !item.isMesh ||
+      !item.material.isMeshStandardMaterial ||
+      item.material.map ||
+      item.isInstancedMesh
+    )
+      continue
     let key =
       item.geometry.type +
       JSON.stringify(item.geometry.parameters) +
@@ -38,10 +44,11 @@ export function batch(root) {
         m.setMatrixAt(j, v.matrix)
         v.removeFromParent()
       })
+      m.castShadow = m.receiveShadow = true
       root.add(m)
     }
 }
-function skin(i, cone = false) {
+export function skin(i, cone = false) {
   const rng = random(i + 81)
   let t = drawMap(2048, 1024, (c, w, h) => {
     c.fillStyle = cone ? '#bfbeb6' : i ? '#dddcd5' : '#aaa7a0'
@@ -229,6 +236,28 @@ export function gantry(pad, i) {
   for (let h = 2; h < 112; h += 5.5) {
     box(pad, 11, 0.42, 11, 0, h, 0, c)
     box(pad, 4.6, 4.9, 5.6, 1.45, h + 2.6, -0.3, h % 11 === 2 ? gray : 0x525150)
+    for (let j = 0; j < 3; j++)
+      bar(
+        pad,
+        V(-5.4, h + 0.4 + j * 0.34, -5.4),
+        V(-5.4, h + 0.4 + j * 0.34, 5.4),
+        0.054,
+        rail,
+      )
+    for (let j = 0; j < 4; j++) {
+      let x = -4 + j * 2
+      box(
+        pad,
+        1.42,
+        0.8,
+        1.37,
+        x,
+        h + 0.61,
+        3.6,
+        j % 2 === 0 ? 0x747676 : 0x544e47,
+      )
+      if (j < 3) bar(pad, V(x, h, 5.22), V(x, h + 1.18, 5.22), 0.05, rail)
+    }
     for (let s of [-5, 5]) {
       bar(pad, V(s, h, -5), V(s, h + 5.5, 5), 0.17, c)
       bar(pad, V(s, h, 5), V(s, h + 5.5, -5), 0.17, c)
@@ -261,6 +290,27 @@ export function gantry(pad, i) {
     bar(pad, V(-24, 118, 0), V(1, 124, 0), 0.077, steel)
   }
   for (let x of [-2, 2]) bar(pad, V(x, 116, 2), V(x, 126, 2), 0.079, steel)
+  if (i) {
+    const peaks = [
+      [-113, -42],
+      [105, -65],
+      [0, 126],
+    ]
+    for (let [j, [x, z]] of peaks.entries()) {
+      const [x2, z2] = peaks[(j + 1) % 3]
+      for (let k = 0; k < 8; k++) {
+        function point(t) {
+          return V(
+            x + (x2 - x) * t - 16,
+            178 - 16 * t * (1 - t),
+            z + (z2 - z) * t,
+          )
+        }
+        bar(pad, point(k / 8), point((k + 1) / 8), 0.065, steel)
+      }
+      bar(pad, V(x - 16, 145, z), V(1.9 * x - 16, 0, 1.9 * z), 0.062, steel)
+    }
+  }
   if (i)
     for (let [x, z] of [
       [-113, -42],
@@ -282,6 +332,10 @@ export function gantry(pad, i) {
             0.112,
             white,
           )
+      }
+      for (let h of [25, 75, 125, 149]) {
+        cyl(mast, 6.45, 6.45, 0.65, h, 0x71706a)
+        cyl(mast, 4.15, 6, 0.86, h - 0.74, steel)
       }
       bar(mast, V(0, 145, 0), V(0, 178, 0), 1.25, white)
       batch(mast)
@@ -314,9 +368,33 @@ export function aerial(g, i) {
     [212, -26],
   ]) {
     cyl(g, 8, 8, 16, 6, white, x, z)
+    for (let h of [0.3, 4, 8, 12, 14])
+      cyl(g, 8.07, 8.07, 0.15, h, 0x8a8683, x, z)
+    for (let d of [-1, 1])
+      bar(
+        g,
+        V(x + d * 0.57, 0, z + 8.1),
+        V(x + d * 0.57, 15, z + 8.1),
+        0.093,
+        steel,
+      )
+    for (let h = 1; h <= 15; h += 0.6)
+      bar(g, V(x - 0.57, h, z + 8.1), V(x + 0.57, h, z + 8.1), 0.052, steel)
+    bar(g, V(x, 1, z), V(x, 1, 0), 0.55, steel)
     geo(g, new T.SphereGeometry(8, 24, 16), white, x, 14, z).scale.y = 0.38
   }
-  box(g, 78, 6, 66, 0, 0.25, 0, 0x777779)
+  let base = geo(g, new T.CylinderGeometry(56, 83, 6, 4), 0x8b8882, 0, 0.25, 0)
+  base.scale.z = 0.87
+  base.rotation.y = pi / 4
+  // Cable trays and service walkways at the edge of the pad.
+  for (let x of [-37, 37]) {
+    for (let z of [-19, 0, 19]) {
+      box(g, 1, 3.2, 16, x, 4.8, z, 0x534f49)
+      for (let y of [5, 5.9, 6.8])
+        bar(g, V(x, y, z - 8), V(x, y, z + 8), 0.11, 0xe0b05a)
+    }
+  }
+  batch(g)
   for (let j = 0; j < 2; j++) {
     let tank = group(g, j ? 124 : -130, 0, j ? -48 : 78)
     geo(tank, new T.SphereGeometry(11, 28, 21), white, 0, 10, 0)

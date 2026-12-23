@@ -12,7 +12,15 @@ import {
   model,
 } from './core'
 import { state as s, up } from './data'
-import { group, cyl, box, steel, engine } from './launch'
+import {
+  group,
+  cyl,
+  box,
+  steel,
+  engine,
+  coating,
+  upperFittings,
+} from './launch'
 import { batch } from './hardware'
 export const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 export function lunarHeight(t) {
@@ -71,17 +79,36 @@ export async function lunarStack(g) {
   }
   cyl(asc, 0.51, 0.51, 0.19, 6.6, steel)
   engine(asc, 0, 2.59, 0, 0.47)
-  cyl(stage, 3.31, 3.31, 12, -6.02, 0xdedbd3)
+  cyl(stage, 3.31, 3.31, 12, -6.02, coating('S-IVB', 12, 3.31))
+  upperFittings(stage, 3.31, 12, -12.02)
   for (let y of [-0.1, -0.3, -1, -9, -11, -11.83])
     cyl(stage, 3.39, 3.39, 0.133, y, steel)
   engine(stage, 0, -13.75, 0, 1.05)
+  let liner = drawMap(512, 512, (c, w, h) => {
+    c.fillStyle = '#c1b29d'
+    c.fillRect(0, 0, w, h)
+    for (let j = 0; j < w; j += 128) {
+      c.strokeStyle = '#6b5b4a'
+      c.lineWidth = 2
+      c.strokeRect(j + 2, 1, 125, 510)
+      c.strokeRect(j + 2, 180, 125, 150)
+      c.fillStyle = '#eee6d0'
+      c.fillRect(j + 4, 3, 3, 505)
+      for (let y = 0; y < h; y += 8) {
+        c.fillStyle = '#382e24'
+        c.fillRect(j + 10, y, 3, 2)
+      }
+    }
+  })
+  liner.colorSpace = T.SRGBColorSpace
+  liner.repeat.x = 4
   let panels = []
   for (let j = 0; j < 4; j++) {
     let a = group(stage)
     a.rotation.y = (j * pi) / 2
     let arm = group(a, 0, 0, 3.3)
     let skin = new T.MeshStandardMaterial({
-      color: 0xe8e5d8,
+      map: liner,
       side: T.DoubleSide,
     })
     geo(
