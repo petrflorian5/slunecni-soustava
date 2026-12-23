@@ -72,3 +72,7 @@ Výřezy z PDS a Moon Trek lze vytvořit příkazem `python3 scripts/terrain.py`
 ## Výstup posádky
 
 Události výstupu v čase od startu vycházejí ze zadání a [Apollo Lunar Surface Journal](https://www.nasa.gov/history/alsj/a11/a11.html). Začínají prvním krokem v 109:24:15 a končí v 111:39:13. [Lunární laserový odražeč](https://science.nasa.gov/mission/apollo-11/) znázorňuje pole 10 × 10 koutových odražečů. Pohyb obou postav, rozložení předmětů a časy jednotlivých otisků jsou rekonstrukce. Výstroj vychází ze stejného skenu Smithsonian CC0. Režim porovnání snímku GPN-2000-001102 zachovává původní kompozici.
+
+## Filmové tempo
+
+Apollo 11 a Artemis II mají každá desetiminutovou osu. Kapitoly vycházejí z událostí výše. Délka kapitoly na obrazovce je režijní volba. Monotónní kubická interpolace převádí čas přehrávače na čas mise se spojitou rychlostí. Táhlo používá stejnou křivku i při ručním tempu. Tlačítko **Film** přepíná na ruční režim a zpět. Dvojité šipky nastaví ruční rychlost, jednoduchá šipka vedle přehrávání obrací směr. Při poklesu snímkové frekvence aplikace postupně sníží vykreslovací rozlišení. Po zastavení ho obnoví.

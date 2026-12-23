@@ -634,6 +634,20 @@ export function openPanel(id) {
 export function act(a) {
   if (a === 'gps') return
   if (a.startsWith('go')) return select(+a.slice(2))
+  if (a === 'autoFilm' && s.view === 'mission' && s.film) {
+    s.autoFilm = !s.autoFilm
+    s.rate = Math.sign(s.rate)
+    update()
+    return
+  }
+  if (a === 'play' && !s.play && s.view === 'mission' && s.film) {
+    if (s.t >= s.film.end && s.rate > 0) s.t = s.film.start
+    else if (s.t <= s.film.start && s.rate < 0) s.t = s.film.end
+  }
+  if (a === 'slower' || a === 'faster' || a.startsWith('rate')) {
+    if (s.autoFilm && s.view === 'mission') s.rate = Math.sign(s.rate)
+    s.autoFilm = false
+  }
   if (a.startsWith('rate')) {
     s.rate = Math.sign(s.rate) * speeds[+a.slice(4)]
     s.play = true
@@ -789,9 +803,15 @@ window.onkeydown = (e) => {
     act(a)
   }
 }
+let adaptive = 1,
+  slow = 0,
+  fast = 0
 function size() {
   renderer.setPixelRatio(
-    Math.min(2.2, s.quality * Math.min(1.65, devicePixelRatio)),
+    Math.max(
+      0.5,
+      adaptive * Math.min(2.2, s.quality * Math.min(1.65, devicePixelRatio)),
+    ),
   )
   renderer.setSize(innerWidth, innerHeight)
   refresh()
@@ -805,11 +825,32 @@ function frame(now) {
   let dt = Math.min(8, Math.max(0, (now - prev) / 1000))
   prev = now
   if (s.play) {
-    setTime(s.t + dt * s.rate * 1000)
+    if (s.view === 'mission' && s.film && s.autoFilm)
+      setTime(s.film.advance(s.t, dt * Math.sign(s.rate)))
+    else setTime(s.t + dt * s.rate * 1000)
     if (s.t <= Date.parse('1900-01-02') || s.t >= Date.parse('2100-12-30')) {
       s.play = false
       update()
     }
+  }
+  if ((s.play && s.view === 'mission') || s.view === 'landing') {
+    const target = mobile() ? 30 : 50
+    slow = dt > 1.17 / target ? slow + 1 : Math.max(0, slow - 1)
+    fast = dt < 0.9 / target ? fast + 1 : 0
+    if (slow >= 7 && adaptive > 0.49) {
+      adaptive = Math.max(0.48, adaptive * 0.8)
+      slow = 0
+      size()
+    }
+    if (fast >= 130 && adaptive < 1) {
+      adaptive = Math.min(1, adaptive + 0.08)
+      fast = 0
+      size()
+    }
+  } else if (adaptive !== 1) {
+    adaptive = 1
+    slow = fast = 0
+    size()
   }
   stepExtra(now, dt)
   if (dirty || transit || !window.ready || s.panel === 'tests') {

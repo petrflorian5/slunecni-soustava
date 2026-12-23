@@ -127,6 +127,55 @@ async function run() {
             .then((x) => x.slice(0, 115)),
         )
       }
+      if (step === 4) {
+        for (let i of [0, 1]) {
+          await jump(i ? 433528 : 396583, i)
+          const status = await page.evaluate(() => {
+            let f = app.s.film,
+              err = 0,
+              t = f.start,
+              min = Infinity
+            for (let j = 0; j < 6000; j++) {
+              let v = f.sample(j / 10)
+              err = Math.max(err, Math.abs(f.seek(v.t) - j / 10))
+              min = Math.min(min, v.rate)
+              t = f.advance(t, 0.1)
+            }
+            return [
+              f.keys.length,
+              err,
+              min,
+              Math.abs(t - f.end),
+              f.advance(f.end, -600) - f.start,
+            ]
+          })
+          console.log('Film', i, status)
+          assert.ok(
+            status[0] > 18 &&
+              status[1] < 0.002 &&
+              status[2] > 0 &&
+              status[3] < 5 &&
+              Math.abs(status[4]) < 5,
+          )
+          if (!i)
+            await page.waitForFunction(() => window.evaState?.()?.[3], null, {
+              timeout: 60000,
+            })
+          await shot('film' + i, 1200)
+          const result = await page.evaluate(() => {
+            const scrub = document.querySelector('#scrub')
+            scrub.value = 500000
+            scrub.dispatchEvent(new Event('input'))
+            const err = Math.abs(app.s.film.seek(app.s.t) - 300)
+            app.act('faster')
+            const manual = !app.s.autoFilm && app.s.play && app.s.rate === 10
+            app.act('play')
+            app.act('autoFilm')
+            return err < 0.001 && manual && !app.s.play && app.s.autoFilm
+          })
+          assert.ok(result)
+        }
+      }
       if (step === 3) {
         await jump(393855)
         await page.waitForFunction(() => window.evaState?.()?.[0], null, {

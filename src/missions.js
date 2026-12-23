@@ -1,3 +1,4 @@
+import { film } from './film'
 import { steps, evaCamera } from './eva'
 import { localPath, height } from './terrain'
 import { longitude, siteLat, siteLon } from './lunar'
@@ -205,6 +206,11 @@ export function trajectory(i, t, csm = false) {
     }
     let end = time('2026-04-10 22:58')
     let v = sample('ar', t)
+    if (t <= end) {
+      const lunar = sample('arm', t),
+        w = smooth((75000 - lunar.length()) / 45000)
+      if (w > 0) v.lerp(moon.clone().sub(earth).add(lunar), w)
+    }
     if (t > end)
       v.lerp(target, clamp((t - end) / (a.at(-1)[0] - rec.entry * 1000 - end)))
     return earth.add(v)
@@ -339,6 +345,8 @@ export function openMission(i, j = 0, instant = false) {
     a = m.a
   reset()
   s.view = 'mission'
+  s.film = i < 2 ? film(i, a[0][0], a.at(-1)[0]) : null
+  s.autoFilm = !!s.film
   s.t = i === 4 ? Date.now() : a[j][0]
   s.rate =
     i === 4
@@ -386,8 +394,33 @@ export function openMission(i, j = 0, instant = false) {
     m.n +
     '</small></div><input id="scrub" type="range" min="0" max="1000000" step="1" value="0" aria-label="Časová osa"></div>' +
     btn('next', 'ChevronRight', 'Další událost')
+  strip.classList.toggle('cinema', !!s.film)
+  if (s.film) {
+    const box = $('#scrub').parentElement
+    box.querySelector('small').remove()
+    box
+      .querySelector('.row')
+      .insertAdjacentHTML(
+        'beforeend',
+        '<button id="mode" data-a="autoFilm" title="Přepnout filmové a ruční tempo"></button>',
+      )
+    box
+      .querySelector('.row')
+      .insertAdjacentHTML('afterend', '<p id="subtitle"></p>')
+    const track = $('#scrub')
+    const ticks = document.createElement('div')
+    ticks.id = 'cuts'
+    ticks.innerHTML = s.film.keys
+      .slice(1, -1)
+      .map((k) => '<i style="left:' + k.play / 6 + '%"></i>')
+      .join('')
+    box.append(ticks)
+    track.setAttribute('aria-label', 'Časová osa mise')
+  }
   $('#scrub').oninput = (e) => {
-    s.t = a[0][0] + ((a.at(-1)[0] - a[0][0]) * e.target.value) / 1e6
+    s.t = s.film
+      ? s.film.sample((600 * e.target.value) / 1e6).t
+      : a[0][0] + ((a.at(-1)[0] - a[0][0]) * e.target.value) / 1e6
     s.play = false
     update()
   }
@@ -407,6 +440,7 @@ export function jumpBy(dir) {
 export function openLocal(mode) {
   openMission(0, missions[0].a.indexOf(missions[0].base[7]))
   s.view = 'local'
+  $('#timeline').classList.remove('cinema')
   $('#timeline').hidden = true
   closePanel()
   flight = mode
@@ -450,6 +484,29 @@ export function stepMission() {
       s.play = false
       update()
     }
+  }
+  if (s.film) {
+    const p = s.film.seek(t),
+      { key, rate } = s.film.sample(p)
+    const display = s.autoFilm ? rate : Math.abs(s.rate)
+    const speed =
+      (s.rate < 0 ? '−' : '') + fmt(display, display < 10 ? 1 : 0) + '×'
+    const set = (sel, txt) => {
+      let n = $(sel)
+      if (n.textContent !== txt) n.textContent = txt
+    }
+    set('#event', key.name)
+    set('#subtitle', key.caption)
+    set('#mode', (s.autoFilm ? 'Film' : 'Ručně') + ' · ' + speed)
+    set('#clock .speed span', s.autoFilm ? 'Film' : speed)
+    $('#mode').classList.toggle('manual', !s.autoFilm)
+    $('#scrub').value = (1e6 * p) / 600
+    $('#scrub').setAttribute('aria-valuetext', key.name)
+    if (s.play && ((p >= 600 && s.rate > 0) || (p <= 0 && s.rate < 0))) {
+      s.play = false
+      update()
+    }
+    return
   }
   let j = a.findLastIndex(([u]) => t >= u)
   $('#event').textContent = a[j][1]
@@ -795,6 +852,16 @@ export function shipView(i, t, focus, orbit = false) {
   } else if (!launch && range > r * 6 && range < r * 500)
     fov = clamp((580 * r) / range, 5, 36)
   else if (!launch && range < r * 1.4) camDir.applyAxisAngle(realUp, 0.94)
+  const moonShot =
+    i === 1 && s.view === 'mission' && !orbit && focus === 9 && s.autoFilm
+  if (moonShot) {
+    const shift = mobile() ? 0.02 : 0.17
+    camDir
+      .copy(outward)
+      .applyAxisAngle(realUp, s.yaw + shift)
+      .applyAxisAngle(right, -s.tilt + (mobile() ? 0.125 : 0.06))
+    fov = clamp((72 * r) / range + 26, 26, 47)
+  }
   if (orbit && focus === 9 && i === 0) {
     let pole = axis(9, t).pole
     let across = V().crossVectors(pole, outward).normalize()
@@ -871,8 +938,9 @@ export function shipView(i, t, focus, orbit = false) {
   lens.setViewOffset(
     innerWidth,
     innerHeight,
-    0,
-    (launch ? 0.085 : 0.04) * innerHeight,
+    moonShot && !mobile() ? innerWidth * 0.194 : 0,
+    (launch ? 0.085 : s.view === 'mission' && s.film?.keys ? 0.082 : 0.04) *
+      innerHeight,
     innerWidth,
     innerHeight,
   )
@@ -887,6 +955,25 @@ export function chase() {
   reset()
 }
 export function renderMission(now) {
+  const filmMode = s.view === 'mission' && s.film && s.autoFilm && !overview
+  if (!filmMode) return drawMission(now)
+  const { yaw, tilt, zoom } = s
+  const p = s.film.seek(s.t),
+    seconds = (s.t - s.film.start) / 1000
+  const isLocal = mIndex === 0 && seconds >= 369185 && seconds < 447765
+  if (!isLocal && !(mIndex === 1 && seconds > 390000 && seconds < 485000)) {
+    s.yaw += 0.34 * Math.sin(p * 0.056) * smooth((seconds - 5) / 25)
+    s.tilt += 0.073 * Math.sin(p * 0.04) * smooth((seconds - 16) / 55)
+    s.zoom *= 1 + 0.09 * (1 - Math.cos(p * 0.069))
+    if (seconds < 30) s.zoom *= mobile() ? 1.06 : 1.04
+  }
+  try {
+    return drawMission(now)
+  } finally {
+    Object.assign(s, { yaw, tilt, zoom })
+  }
+}
+function drawMission(now) {
   let t = s.t,
     i = mIndex,
     a = missions[i].base || missions[i].a
