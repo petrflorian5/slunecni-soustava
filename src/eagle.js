@@ -1,3 +1,11 @@
+import {
+  height,
+  survey,
+  surfaceMesh,
+  recenter,
+  terrainMaterial,
+  localPath,
+} from './terrain'
 import * as T from 'three'
 import {
   V,
@@ -16,16 +24,13 @@ export const local = new T.Scene(),
   sun = new T.DirectionalLight(0xfffaf3, 4),
   camera = new T.PerspectiveCamera(42, 1, 0.02, 3200)
 export async function land() {
-  let [lm, man] = await Promise.all([model('lm', 7.04), model('suit', 1.9)])
+  let [lm, man] = await Promise.all([
+    model('lm', 7.04),
+    model('suit', 1.9),
+    survey(),
+  ])
   local.add(lm, man)
   man.position.set(-4.5, 0, 3)
-  let dem = await bytes('nac.dem'),
-    img = new Image()
-  img.src = url('regolith.webp')
-  await img.decode()
-  let surface = drawMap(1000, 562, (c) => c.drawImage(img, 0, 0))
-    .image.getContext('2d')
-    .getImageData(0, 0, 1000, 562).data
   let rng = random(),
     noise = new ImprovedNoise(),
     f = (x, z) => noise.noise(x, z, 38.2)
@@ -471,44 +476,7 @@ export async function land() {
     m.rotation.order = 'YXZ'
     m.rotation.set(-pi / 2, -a + 0.2 * rng(), 0)
   }
-  function nac(x, z) {
-    return (
-      Math.floor(clamp(500 + x * 2, 0, 999)) +
-      1000 * Math.floor(clamp(281 + z * 2, 0, 561))
-    )
-  }
-  function height(x, z) {
-    let distance = Math.hypot(x, z),
-      k =
-        clamp((distance - 4.9) / 4) *
-        clamp((135 - Math.abs(z)) * 0.05) *
-        clamp((245 - Math.abs(x)) * 0.05)
-    let terrain = (dem[nac(x, z)] - 128) / 38
-    let h = 0
-    for (let s = 16; s > 0.07; s *= 0.5) h += s * 0.077 * f(x / s, z / s)
-    return (
-      terrain * k +
-      h * clamp((distance - 4.5) * 0.09) * (1 - 0.91 * k) -
-      0.005 +
-      0.036 * f(x * 5, z * 5)
-    )
-  }
-  const ground = new T.PlaneGeometry(1, 1, 238, 238).rotateX(-pi / 2),
-    p = ground.attributes.position
-  let rgb = []
-  for (let i = 0; i < p.count; i++) {
-    let q = (v) =>
-        v * 42 * (1 + Math.pow(v * 2, 2) * 5 + Math.pow(v * 2, 10) * 64),
-      x = q(p.getX(i)),
-      z = q(p.getZ(i))
-    p.setXYZ(i, x, height(x, z), z)
-    let a = surface[nac(x, z) * 4] / 175
-    rgb.push(a, a, a)
-  }
-  ground.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
-  for (let i = 0; i < p.count; i++)
-    ground.attributes.uv.setXY(i, p.getX(i) / 80, p.getZ(i) / 80)
-  ground.computeVertexNormals()
+  const ground = surfaceMesh()
   let map = drawMap(1024, 1024, (ctx, w, h) => {
     let img = ctx.createImageData(w, h)
     for (let i = 0; i < w * h; i++) {
@@ -529,14 +497,18 @@ export async function land() {
   geometry(
     local,
     ground,
-    new T.MeshStandardMaterial({
-      color: 0xbdb9b7,
-      vertexColors: true,
-      map,
-      bumpMap: map,
-      bumpScale: 0.062,
-    }),
+    terrainMaterial(
+      new T.MeshStandardMaterial({
+        color: 0xaeaaa8,
+        map,
+        bumpMap: map,
+        bumpScale: 0.048,
+      }),
+    ),
   )
+  const surface = local.children.at(-1)
+  surface.frustumCulled = false
+  surface.castShadow = false
   let rock = new T.InstancedMesh(
     new T.IcosahedronGeometry(1),
     new T.MeshStandardMaterial({ color: 0x807b78, flatShading: true }),
@@ -611,8 +583,10 @@ export function moveEagle(t, h) {
   let rig = local.userData.rig
   if (!rig) return
   let { lower, upper, eva } = rig
-  lower.position.y = t < 369940 ? h : 0
-  upper.position.y = h
+  const { x, z } = localPath(t)
+  recenter(x)
+  lower.position.set(t < 369940 ? x : 0, t < 369940 ? h : 0, t < 369940 ? z : 0)
+  upper.position.set(x, h, z)
   eva.visible = t >= 393840
   if (h !== rig.last || eva.visible !== rig.shown) local.userData.light = -150
   rig.last = h

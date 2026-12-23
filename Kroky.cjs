@@ -127,6 +127,32 @@ async function run() {
             .then((x) => x.slice(0, 115)),
         )
       }
+      if (step === 2) {
+        await jump(369185)
+        await page
+          .waitForFunction(
+            () => Number.isFinite(window.moonGround?.(0, 0)),
+            null,
+            { timeout: 60000 },
+          )
+          .catch(() => {})
+        await shot('pdi', 1900)
+        let h = await page.evaluate(() => [
+          moonGround(558, 103),
+          moonGround(76, -11),
+          moonGround(0, 0),
+        ])
+        console.log('West, Little West, Eagle', h)
+        assert.ok(h[0] < -24 && h[1] < -3.5 && Math.abs(h[2]) < 0.05)
+        for (let [t, n] of [
+          [369836, 'west'],
+          [369893, 'little'],
+          [369940, 'down'],
+        ]) {
+          await jump(t)
+          await shot(n)
+        }
+      }
       if (step === 1) {
         await jump(360720)
         await act('chase')

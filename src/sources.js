@@ -2,6 +2,16 @@ import { panel, btn, row, pair, $ } from './main'
 import { read } from './core'
 const sources = [
   [
+    'Moře klidu · LROC NAC',
+    'https://wms.lroc.asu.edu/lroc/view_rdr_product/NAC_DTM_APOLLO11',
+    'NASA/GSFC/ASU, veřejná data PDS. Model terénu po 2 m, ortofoto M150368601 po 0,5 m, mozaika NAC LOA po 5 m. Jemné nerovnosti, kameny a dráha letu jsou odhady.',
+  ],
+  [
+    'Sestup · SLDEM2015',
+    'https://imbrium.mit.edu/DATA/SLDEM2015/',
+    'NASA/MIT a JAXA. Výšky z LOLA a Kaguya TC, 512 vzorků na stupeň. Veřejná vědecká data, Barker a kol. 2016. Osvětlení a mezilehlé detaily povrchu jsou modelované.',
+  ],
+  [
     'Skafandr · Smithsonian',
     'https://3d.si.edu/object/3d/armstrong-space-suit:d8c63ba6-4ebc-11ea-b77f-2e728ce88125',
     'Armstrong Space Suit, Smithsonian Institution, National Air and Space Museum. CC0. Zastupuje Aldrinovu výstroj s doplněným batohem. Seismometr i rozmístění vybavení jsou rekonstrukce.',

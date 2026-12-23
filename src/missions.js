@@ -1,3 +1,4 @@
+import { localPath } from './terrain'
 import { longitude, siteLat, siteLon } from './lunar'
 import {
   lunarStack,
@@ -348,7 +349,7 @@ export function openMission(i, j = 0, instant = false) {
   $('#compare').hidden = true
   closePanel()
   if (i === 0) {
-    if (s.t >= m.base[5][0] - 150000 && s.t <= m.base[8][0] + 90000) prepare()
+    if (s.t >= m.base[5][0] - 855000 && s.t <= m.base[8][0] + 90000) prepare()
     if (s.t >= m.base[4][0] && s.t <= m.base[9][0]) s.rate = 1
   }
   if (i === 4) {
@@ -499,10 +500,22 @@ function localView(now) {
     if (flightMoving) refresh()
   }
   elev = clamp(elev + clamp(Math.log(d / 15) / 6) * 0.72, -0.18, 1.53)
-  if (s.view === 'mission' && (tt < 369940 || tt >= 447720)) {
+  let nearFlight = s.view === 'mission' && (tt < 369940 || tt >= 447720)
+  if (nearFlight) {
+    const { x, z } = localPath(tt)
+    aim.x = x
+    aim.z = z
     aim.y += 1.2 + altitude * (0.53 + 0.47 * smooth(altitude / 28))
-    d = (29 + altitude * 0.39) * s.zoom
-    elev = clamp(0.17 + altitude * 0.002 + s.tilt, -0.19, 1.3)
+    d =
+      (24 + 23 * (1 - Math.exp(-altitude / 115))) *
+      s.zoom *
+      (mobile() ? 1.35 : 1)
+    elev = clamp(
+      0.17 + 0.95 * (1 - Math.exp(-altitude / 45)) + s.tilt,
+      -0.19,
+      1.42,
+    )
+    angle += 1.15 * smooth(altitude / 55)
   }
   if (s.view === 'test') {
     aim.set(-4.125, -0.84, 2.25)
@@ -586,8 +599,8 @@ function localView(now) {
         rad
       : 42
   camera.position.copy(eye)
-  camera.near = Math.max(0.001, d * 0.0006)
-  camera.far = 4000
+  camera.near = Math.max(0.001, d * (nearFlight ? 0.05 : 0.0006))
+  camera.far = 58000
   camera.lookAt(aim)
   camera.setViewOffset(
     innerWidth,
@@ -598,6 +611,7 @@ function localView(now) {
     innerHeight,
   )
   sun.position.set(45, Math.max(2, 45 * l.dot(normal)), -7)
+  sun.castShadow = altitude < 85
   renderer.shadowMap.autoUpdate = false
   if (
     !sun.shadow.map ||
@@ -852,8 +866,9 @@ export function renderMission(now) {
   if (
     s.view === 'local' ||
     s.view === 'test' ||
-    (i === 0 && !overview && t >= a[5][0] - 76000 && t < a[8][0] + 16000)
+    (i === 0 && !overview && t >= a[5][0] - 755000 && t < a[8][0] + 45000)
   ) {
+    $('#marker').hidden = true
     localView(now)
     if ($('#tele'))
       $('#tele').textContent =

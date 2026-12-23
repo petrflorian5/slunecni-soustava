@@ -3,3 +3,4 @@ scratch/
 Slunecni-soustava.html
 tests/*.jpg
 versions/
+__pycache__/

@@ -141,7 +141,7 @@ void main(){
  // LROC WAC global 303ppd v02. Level 8, 24 by 12 WMTS tiles, north-up.
  vec2 farUV=(degrees(ll)-vec2(92.8125,-14.765625))/vec2(16.875,8.4375);
  vec2 edges=min(farUV,1.-farUV);
- float blend=smoothstep(.002,.042,min(edges.x,edges.y))*farReady;
+ float blend=smoothstep(.002,.042,min(edges.x,edges.y))*farReady*(1.-smoothstep(.0008,.0032,mag));
  float rock=texture2D(farMap,farUV,-.8).r;
  float micro=rock-.25*(texture2D(farMap,farUV+vec2(.00068,0)).r+texture2D(farMap,farUV-vec2(.00068,0)).r+texture2D(farMap,farUV+vec2(0.,.00136)).r+texture2D(farMap,farUV-vec2(0.,.00136)).r);
  col=mix(col,vec3(.99,.97,.95)*clamp(.145+.76*rock+.41*micro,.04,.79),blend);

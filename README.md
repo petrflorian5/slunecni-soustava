@@ -62,3 +62,9 @@ Průchod atmosférou, záření plazmatu, rozvinutí brzdicích a hlavních pad�
 ## Dráha u Měsíce
 
 `src/lunar.js` odhaduje let v souřadnicích Měsíce se západním směrem a délkou kladnou k východu. Mezi časy z NASA SP-4029 interpoluje přibližné vzdálenosti 480 km před přistáním a 300 km po vzletu podle zadání. Zeměpisná šířka je zjednodušená na rovnoběžku místa přistání. Délka při spojení a relativní rychlosti jsou odhady. Při spojení mají obě interpolace společnou polohu i tečnu. `node Kroky.cjs 1` přepočítá z vykreslovaných vektorů polohy pod loděmi a ověří směr, osvětlení, výšku i návaznost.
+
+## Povrch pod Eaglem
+
+- [SLDEM2015](https://imbrium.mit.edu/DATA/SLDEM2015/TILES/FLOAT_IMG/SLDEM2015_512_00N_30N_000_045_FLOAT.LBL), Barker a kol. 2016, LOLA a Kaguya TC, NASA/MIT a JAXA. Veřejná vědecká data. Výšky ve 512 vzorcích na stupeň jsou převzorkované na 120 × 112 m v pásu sestupu. Globální mozaika LROC WAC z Moon Trek spojuje 120 dlaždic.
+- [LROC NAC DTM Apollo 11](https://wms.lroc.asu.edu/lroc/view_rdr_product/NAC_DTM_APOLLO11) v1.9, NASA/GSFC/ASU, veřejná data PDS podle pravidel NASA a JPL. Výřez 2 048 × 2 048 m má krok 2 m. Nad ním se prolínají ortofoto M150368601 s rozlišením 0,5 m na pixel, mozaika NAC_ROI_APOLLO11LOA_E004N0235_5M a původní detail 500 × 281 m. Výšky se vztahují k místu přistání. Vzorky uvnitř West (558 m východně a 103 m jižně) a Little West (76 m východně a 11 m severně) leží přibližně 30 a 4,7 m pod tímto bodem. Reliéf mezi měřenými body, zploštění pod patkami, rozmístění kamenů a příčná odchylka letu jsou odhady.
+Výřezy z PDS a Moon Trek lze vytvořit příkazem `python3 scripts/terrain.py` z kořene repozitáře. Skript vyžaduje NumPy, SciPy, Pillow a curl. Všechny výsledky jsou již součástí webu.
