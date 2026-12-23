@@ -133,3 +133,33 @@ export function recenter(x) {
   gridMesh.computeVertexNormals()
   gridMesh.computeBoundingSphere()
 }
+
+// During piloted flight keep the 2 m DTM sampling all along the strip.
+// Outside the flight corridor smoothly increase the step to reach the horizon.
+let strip
+export function pilotedSurface(active, z0) {
+  if (!active) return gridMesh
+  if (strip) return strip
+  const nx = 1000,
+    nz = 88
+  strip = new T.PlaneGeometry(1, 1, nx, nz).rotateX(-Math.PI / 2)
+  const p = strip.attributes.position,
+    u = strip.attributes.uv
+  function extend(i, cap) {
+    return (
+      2 * i + Math.sign(i) * 27000 * clamp((Math.abs(i) - cap + 28) / 28) ** 5
+    )
+  }
+  for (let j = 0; j <= nz; j++) {
+    const z = extend(j - nz / 2, nz / 2) + z0
+    for (let i = 0; i <= nx; i++) {
+      const x = extend(i - nx / 2, nx / 2),
+        k = j * (nx + 1) + i
+      p.setXYZ(k, x, height(x, z) - (x * x + z * z) / 3474800, z)
+      u.setXY(k, x / 80, z / 80)
+    }
+  }
+  strip.computeVertexNormals()
+  strip.computeBoundingSphere()
+  return strip
+}

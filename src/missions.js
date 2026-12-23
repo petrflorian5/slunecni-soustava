@@ -248,7 +248,7 @@ export function trajectory(i, t, csm = false) {
 }
 let landed,
   landReady = false
-function prepare() {
+export function prepare() {
   if (!landed)
     landed = land()
       .then(() => {
@@ -292,16 +292,22 @@ export function missionPanel() {
   panel(
     'missions',
     'Kosmické mise',
-    missions
-      .map((m, i) =>
-        row(
-          i === 4 ? 'iss' : 'events' + i,
-          m.n,
-          m.desc,
-          i === 4 ? 'Satellite' : 'Rocket',
-        ),
-      )
-      .join('') +
+    row(
+      'landing',
+      'Přistaňte s Eaglem',
+      'Simulátor · 150 metrů nad Měsícem',
+      'Focus',
+    ) +
+      missions
+        .map((m, i) =>
+          row(
+            i === 4 ? 'iss' : 'events' + i,
+            m.n,
+            m.desc,
+            i === 4 ? 'Satellite' : 'Rocket',
+          ),
+        )
+        .join('') +
       '<h3>Moře klidu</h3>' +
       row(
         'eagle',
@@ -331,6 +337,14 @@ export function eventPanel(i) {
           ? 'Průlet kolem Měsíce a návrat na Zemi.'
           : 'JPL Horizons s interpolací. První hodiny letu jsou odhad.') +
       '</p>' +
+      (i === 0
+        ? row(
+            'landing',
+            'Přistaňte s Eaglem',
+            'Převzít řízení nad kráterem West',
+            'Focus',
+          )
+        : '') +
       m.a
         .map(([t, n], j) =>
           row('jump' + i + '_' + j, n, dateTime(t), 'ChevronRight'),

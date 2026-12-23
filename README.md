@@ -80,3 +80,13 @@ Apollo 11 a Artemis II mají každá desetiminutovou osu. Kapitoly vycházejí z
 ## Čas a start
 
 Výchozí časové pásmo je Europe/Prague včetně historických změn letního času. V červenci 1969 platil SEČ. Tlačítko s datem nabízí také UTC. Profil AS-506 udává inerciální rychlost. Přibližná rychlost vůči Zemi používá derivaci výšky a vodorovnou složku po odečtení rotace Země se startovním azimutem 72,06°. U SLS vychází odhad z bodů grafu NASA. Florida v pozadí používá ještě širší mapu USGS Imagery Only, vrstvu 9 kolem 28,62° s. š. a 80,61° z. d. Barva otevřeného moře mimo snímky a atmosférický opar jsou modelované.
+
+## Přistaňte s Eaglem
+
+V nabídce Mise spusťte simulátor. Klávesy ← → mění náklon, ↑ ↓ výškové řízení, mezerník brzdí boční let, Shift zapíná Vis, P pozastaví hru a R ji okamžitě restartuje. Dotyková tlačítka umožňují současné povely. Výcvik automaticky zpomaluje klesání. Pilot zadává svislou rychlost a Velitel přímo ovládá tah. V režimu Velitel Vis pouze vyváží tíhu. Při dotyku se vyhodnotí rychlosti, náklon, sklon terénu a balvany. Tyrkysová označuje vhodný terén, oranžová překážky a zakázané pásmo West.
+
+Simulace integruje pohyb v rovině vedené západně přes kráter West, 103 m jižně od historického místa, po 1/60 s. Měsíční tíže je lokálně konstantní 1,62 m/s². Pohonná látka ubývá podle tahu a specifického impulsu. Svislá rychlost a náklon jsou výsledkem řízení, zrychlení a momentu trysek. Pod čtyřmi patkami se vzorkují stejná výšková data jako v misi. Viditelná síť povrchu má mezi vrcholy menší detail než pole pro výpočet kontaktu. Jednotlivé balvany, prach, výchozí podmínky, meze úspěchu, moment setrvačnosti, časová konstanta motoru a zjednodušená hmotnost bez zbývajícího paliva 7 200 kg jsou herní odhady. Spotřeba vlastního paliva orientačních trysek se nepočítá. Hlášení 60 a 30 sekund označují vypočítanou zbývající dobu visu.
+
+- [NASA TN D-7143](https://ntrs.nasa.gov/citations/19730011150), veřejná data NASA, str. 7–8. Jmenovitý tah 10 500 lbf, pevná poloha 92,5 % a koncový specifický impuls 305 s. Proměnnou část rozsahu aproximujeme 10–60 %.
+- [Apollo Lunar Surface Journal](https://www.nasa.gov/history/alsj/a11/a11.landing.html), veřejná číselná data NASA. Rychlosti při dotyku ze zprávy o misi byly 1,7 ft/s svisle a 2,1 ft/s doleva. Hra porovnává velikost vodorovné rychlosti bez ohledu na směr.
+- Kontroly fyziky spustí `node Pristani.cjs`. Příkaz `node Kroky.cjs 6` otevře sestavenou aplikaci v Chromiu při šířkách 980 a 390 px.

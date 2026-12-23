@@ -1,3 +1,5 @@
+import { playLanding, flightStep, renderLanding } from './landing'
+export { flightStep }
 import { credits } from './sources'
 import { testsPanel, openTest, renderTest, farthest, debugStats } from './tests'
 import { state as s, bodies as B } from './data'
@@ -46,6 +48,8 @@ import {
 } from './missions'
 export function panelExtra(a) {
   switch (a) {
+    case 'landing':
+      return playLanding()
     case 'precision':
       return precision()
     case 'sources':
@@ -133,11 +137,13 @@ export function extraClick(a) {
   return true
 }
 export function renderExtra(now) {
+  if (s.view === 'landing') return renderLanding()
   if (s.view === 'test') renderTest(now)
   else if (s.view === 'skyview') skyDraw()
   else renderMission(now)
 }
-export function stepExtra(now) {
+export function stepExtra(now, dt) {
+  if (s.view === 'landing') return flightStep(dt)
   stepMission(now)
 }
 export function extraDrag(dx, dy) {

@@ -2,6 +2,17 @@ import { panel, btn, row, pair, $ } from './main'
 import { read } from './core'
 const sources = [
   [
+    'Simulátor · motor Eaglu',
+    'https://ntrs.nasa.gov/citations/19730011150',
+    'NASA TN D-7143, str. 7–8. Veřejná technická data. Jmenovitý tah 10 500 lbf, pevný režim 92,5 %, specifický impuls 305 s. Rozložení hmotnosti, odezva trysek a regulační pásmo 10–60 % jsou zjednodušené.',
+  ],
+  [
+    'Simulátor · dosednutí',
+    'https://www.nasa.gov/history/alsj/a11/a11.landing.html',
+    'NASA Apollo Lunar Surface Journal, číselné údaje ze zprávy o misi. Svisle 1,7 ft/s a doleva 2,1 ft/s. Hra sleduje jedinou rovinu přes West. Výchozí stav, kameny, prach, asistence a meze úspěchu jsou odhady pro hru.',
+  ],
+
+  [
     'Moře klidu · LROC NAC',
     'https://wms.lroc.asu.edu/lroc/view_rdr_product/NAC_DTM_APOLLO11',
     'NASA/GSFC/ASU, veřejná data PDS. Model terénu po 2 m, ortofoto M150368601 po 0,5 m, mozaika NAC LOA po 5 m. Jemné nerovnosti, kameny a dráha letu jsou odhady.',

@@ -56,6 +56,7 @@ import {
   extraClick,
   renderExtra,
   stepExtra,
+  flightStep,
   extraDrag,
 } from './extra'
 export const $ = (q) => document.querySelector(q),
@@ -802,6 +803,7 @@ for (let canvas of [$('#space'), $('#sky')]) {
   }
 }
 window.onkeydown = (e) => {
+  if (s.view === 'landing') return
   if (e.key === 'Escape') {
     document.body.classList.remove('clean')
     closePanel()
@@ -883,6 +885,6 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
-window.app = { s, act, select, openPanel, update, refresh }
+window.app = { s, act, flightStep, select, openPanel, update, refresh }
 update()
 requestAnimationFrame(frame)

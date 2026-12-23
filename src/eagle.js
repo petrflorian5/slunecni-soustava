@@ -1,3 +1,4 @@
+import { field } from './rocks'
 import { equipment } from './eva'
 import {
   height,
@@ -510,6 +511,7 @@ export async function land() {
     ),
   )
   const surface = local.children.at(-1)
+  local.userData.surface = surface
   surface.frustumCulled = false
   surface.castShadow = false
   let rock = new T.InstancedMesh(
@@ -549,6 +551,7 @@ export async function land() {
   sun.shadow.normalBias = 0.009
   sun.shadow.bias = -0.0001
   rigEagle(lm, man)
+  field(local)
   equipment(local.userData.rig, man, plss, pole, cloth, instrument, marks)
   local.add(sun, new T.HemisphereLight(0xddedff, 0xd7bda2, 0.115))
 }

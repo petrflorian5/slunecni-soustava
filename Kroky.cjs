@@ -127,6 +127,77 @@ async function run() {
             .then((x) => x.slice(0, 115)),
         )
       }
+      if (step === 6) {
+        await act('missions')
+        await page.locator('[data-a=landing]').first().click()
+        await page.waitForSelector('[data-op=start]', { timeout: 80000 })
+        const op = async (a) =>
+          page.locator('[data-op=' + a + ']').click({ timeout: 50000 })
+        await shot('menu')
+        await page.locator('[data-level="2"]').click()
+        await op('start')
+        await page.keyboard.down('ArrowLeft')
+        await page.evaluate(() => {
+          for (let i = 0; i < 15; i++) app.flightStep(0.2)
+        })
+        await page.keyboard.up('ArrowLeft')
+        await shot('pilot')
+        await page.keyboard.press('p')
+        assert.equal(
+          await page.locator('#pilot').getAttribute('data-mode'),
+          'paused',
+        )
+        await op('menu')
+        await page.locator('[data-level="0"]').click()
+        // Dispatch elapsed flight inputs inside one browser task so rendering
+        // cost cannot change the instants at which the pilot starts braking.
+        const attempt = (seconds, duration) =>
+          page.evaluate(
+            ([seconds, duration]) => {
+              document.querySelector('[data-op=retry]').click()
+              for (let i = 0; i < 5 * seconds; i++) app.flightStep(0.2)
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+              for (let i = 0; i < 5 * (duration - seconds); i++)
+                app.flightStep(0.2)
+            },
+            [seconds, duration],
+          )
+        await attempt(20, 85)
+        assert.match(await page.locator('.brief h2').innerText(), /Balvan/)
+        await attempt(22, 58)
+        await shot('dust')
+        await page.evaluate(() => {
+          for (let i = 0; i < 180; i++) app.flightStep(0.2)
+        })
+        await page.keyboard.up('Space')
+        await shot('down')
+        assert.match(
+          await page.locator('.brief h2').innerText(),
+          /Eagle přistál/,
+        )
+        console.log((await page.locator('.brief').innerText()).slice(0, 200))
+        assert.equal(
+          await page.locator('#pilot').getAttribute('data-mode'),
+          'done',
+        )
+        await page.keyboard.press('r')
+        await page.evaluate(() => {
+          for (let i = 0; i < 500; i++) app.flightStep(0.2)
+        })
+        await shot('hard')
+        assert.equal(
+          await page.locator('#pilot').getAttribute('data-mode'),
+          'done',
+        )
+        assert.doesNotMatch(
+          await page.locator('.brief h2').innerText(),
+          /Eagle přistál/,
+        )
+        await op('leave')
+        await jump(393855)
+        await shot('back')
+        assert.equal(await page.locator('#pilot').count(), 0)
+      }
       if (step === 5) {
         for (let i of [0, 1]) {
           await jump(0, i)
