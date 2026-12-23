@@ -1,3 +1,13 @@
+import {
+  lunarStack,
+  formation,
+  lunarHeight,
+  approach,
+  entry,
+  splash,
+  smooth,
+} from './operations'
+import { moveEagle } from './eagle'
 import { craft, aerial } from './hardware'
 import { profile, boostPosition, events } from './profile'
 import { showLaunch } from './launch'
@@ -122,6 +132,20 @@ for (const f of flybys) missions[f.mission].a[f.planet - 4][0] = f.t
 for (let i = 0; i < 2; i++) {
   const m = missions[i]
   m.base = m.a
+  if (i)
+    for (let [r, title] of [
+      [1910, 'Oddělení ESM'],
+      [810, 'Návrat do atmosféry'],
+      [645, 'Aerodynamické brzdění'],
+      [370, 'Brzdicí padáky'],
+      [276, 'Otevření hlavních padáků'],
+      [251, 'Sestup na třech padácích'],
+      [1, 'Těsně nad hladinou'],
+    ])
+      events[i].push([
+        (m.a.at(-1)[0] - m.a[0][0]) / 1000 - r,
+        title + ' · odhad',
+      ])
   m.a = m.base
     .concat(events[i].map(([sec, title]) => [m.base[0][0] + sec * 1000, title]))
     .sort((a, b) => a[0] - b[0])
@@ -146,6 +170,20 @@ export function trajectory(i, t) {
       .applyQuaternion(orient(3, t))
       .multiplyScalar(6371)
   let sec = (t - a[0][0]) / 1000
+  let rem = (a.at(-1)[0] - t) / 1000
+  let rec = approach(i, rem)
+  if (rem <= rec.entry) {
+    return earth.add(
+      touch
+        .applyAxisAngle(
+          up,
+          -0.68 *
+            Math.pow(clamp((rem - rec.drogue) / (rec.entry - rec.drogue)), 2.1),
+        )
+        .setLength(6371 + rec.h * 0.001),
+    )
+  }
+  let target = touch.clone().applyAxisAngle(up, -0.68).setLength(6492.92)
   if (i === 1) {
     if (t < a[1][0]) {
       let cur = boostPosition(i, t, sec),
@@ -154,13 +192,21 @@ export function trajectory(i, t) {
     }
     let end = time('2026-04-10 22:58')
     let v = sample('ar', t)
-    if (t > end) v.lerp(touch, clamp((t - end) / (a.at(-1)[0] - end)))
+    if (t > end)
+      v.lerp(target, clamp((t - end) / (a.at(-1)[0] - rec.entry * 1000 - end)))
     return earth.add(v)
   }
   if (t < a[2][0]) return earth.add(boostPosition(i, t, sec))
   let orbit = r
     .clone()
-    .applyAxisAngle(up, ((t - a[5][0]) / 1000) * 0.00089)
+    .applyAxisAngle(
+      up,
+      (sec < 369940 ? -1 : 1) *
+        0.00089 *
+        (sec < 369940
+          ? Math.max(0, 369940 - sec) ** 2 / Math.max(755, 369940 - sec)
+          : Math.max(0, sec - 447720) ** 2 / Math.max(872, sec - 447720)),
+    )
     .multiplyScalar(1849)
   if (t < a[3][0]) {
     let f = clamp((t - a[2][0]) / (a[3][0] - a[2][0]))
@@ -175,14 +221,15 @@ export function trajectory(i, t) {
   }
   if (t < a[10][0]) {
     if (t >= a[5][0] && t < a[8][0]) return moon.addScaledVector(r, 1737.4)
-    let k = clamp(Math.max((a[5][0] - t) / 2800000, (t - a[8][0]) / 4800000))
-    return moon.add(orbit.normalize().multiplyScalar(1737.4 + 112 * k))
+    return moon.add(
+      orbit.normalize().multiplyScalar(1737.4 + lunarHeight(sec) * 0.001),
+    )
   }
-  let f = clamp((t - a[10][0]) / (a[11][0] - a[10][0]))
+  let f = clamp((t - a[10][0]) / (a[11][0] - rec.entry * 1000 - a[10][0]))
   return moon
     .lerp(earth, 1 - Math.pow(1 - f, 0.72))
     .addScaledVector(up, -25000 * Math.sin(f * pi))
-    .addScaledVector(touch, f)
+    .addScaledVector(target, f)
     .addScaledVector(orbit, 1 - f)
 }
 let landed,
@@ -209,7 +256,12 @@ async function ship(key) {
   if (['iss', 'voy'].includes(key)) {
     g.add(await model(key, key === 'iss' ? 109 : 13, null))
   } else {
-    g = await craft(key === 'orion')
+    if (key === 'formation') {
+      let main = await craft(false)
+      g.add(main)
+      g.userData.ship = main
+      await lunarStack(g)
+    } else g = await craft(key === 'orion')
   }
   let box = new T.Box3().setFromObject(g, true)
   if (key === 'voy' || key === 'iss') g.position.sub(box.getCenter(V()))
@@ -300,7 +352,10 @@ export function openMission(i, j = 0, instant = false) {
   $('#sky').hidden = true
   $('#compare').hidden = true
   closePanel()
-  if (i === 0) prepare()
+  if (i === 0) {
+    if (s.t >= m.base[5][0] - 150000 && s.t <= m.base[8][0] + 90000) prepare()
+    if (s.t >= m.base[4][0] && s.t <= m.base[9][0]) s.rate = 1
+  }
   if (i === 4) {
     $('#timeline').hidden = true
     $('#status').innerHTML =
@@ -395,6 +450,11 @@ export function stepMission() {
 }
 let backdrop, blender
 function localView(now) {
+  let tt = s.view === 'mission' ? (s.t - missions[0].a[0][0]) / 1000 : 394980
+  let altitude = lunarHeight(tt)
+  if (landReady) moveEagle(tt, altitude)
+  else prepare()
+
   let aim = V(0, 3, 0),
     d = 14.5 * s.zoom * (mobile() && !flight ? 1.37 : 1),
     angle = 0.245 + s.yaw,
@@ -444,6 +504,11 @@ function localView(now) {
     if (flightMoving) refresh()
   }
   elev = clamp(elev + clamp(Math.log(d / 15) / 6) * 0.72, -0.18, 1.53)
+  if (s.view === 'mission' && (tt < 369940 || tt >= 447720)) {
+    aim.y += 1.2 + altitude * (0.53 + 0.47 * smooth(altitude / 28))
+    d = (29 + altitude * 0.39) * s.zoom
+    elev = clamp(0.17 + altitude * 0.002 + s.tilt, -0.19, 1.3)
+  }
   if (s.view === 'test') {
     d = (mobile() ? 36 : 22) * s.zoom
     elev = -0.07 + s.tilt
@@ -596,9 +661,15 @@ export function shipView(i, t, focus, orbit = false) {
     range = to.length(),
     r = B[focus].r
   const met = (t - missions[i].a[0][0]) / 1000
-  let launch = i < 2 && met >= 0 && met < (i ? 12284 : 11204)
-  let key = i === 4 ? 'iss' : i >= 2 ? 'voy' : i ? 'orion' : 'csm'
+  let launch = i < 2 && met >= 0 && met < (i ? 12284 : 11723)
+  let stack = i === 0 && met >= 11723 && met < 468680
+  let rem = (missions[i].a.at(-1)?.[0] - t) / 1000
+  let key =
+    i === 4 ? 'iss' : i >= 2 ? 'voy' : i ? 'orion' : stack ? 'formation' : 'csm'
   if (!launch && !ships[key]) ship(key)
+  if (launch && met > (i ? 12155 : 11623)) ship(i ? 'orion' : 'formation')
+  if (i === 0 && met > 369700 && met < 369940) prepare()
+  if (stack && met > 468500) ship('csm')
   let outward = to.normalize(),
     right = up.clone().cross(outward).normalize(),
     realUp = V().crossVectors(outward, right)
@@ -611,6 +682,19 @@ export function shipView(i, t, focus, orbit = false) {
     .multiplyScalar(Math.cos(e))
     .addScaledVector(realUp, Math.sin(e))
   let d = [0.028, 0.05, 0.035, 0.035, 0.27][i] * s.zoom
+  if (stack && ships[key] && ships[key] !== true)
+    d = formation(ships[key], met) * 0.001 * s.zoom
+  if (i < 2 && !stack && !launch && ships[key] && ships[key] !== true) {
+    let m = ships[key],
+      a = approach(i, rem)
+    entry(m, rem, i)
+    if (rem <= a.drogue + 0.15 && !orbit) {
+      $('#marker').hidden = true
+      splash(i, m, rem)
+      return
+    }
+    if (rem <= a.entry + 30) d = 0.024 * s.zoom
+  }
   if (launch) d = 0.366 * s.zoom * (mobile() ? 1.12 : 1)
   if (i < 2 && mobile()) d *= 1.53
   let aim = shipPos.clone(),
@@ -677,8 +761,8 @@ export function shipView(i, t, focus, orbit = false) {
   {
     m.quaternion.copy(cam.quaternion)
     m.rotateY(i === 4 ? 1.18 : i === 1 ? 0.06 : 0.64)
-    m.rotateX(i === 1 ? 1.14 : 0.54)
-    m.rotateZ(i === 4 ? -0.85 : -0.33)
+    m.rotateX(stack ? 0.14 : i === 1 && rem > 1920 ? 1.14 : 0.36)
+    m.rotateZ(i === 4 ? -0.85 : stack ? -0.91 : rem < 1100 ? -1.08 : -0.33)
     m.rotateY(s.yaw)
     m.rotateX(s.tilt)
   }
@@ -713,10 +797,14 @@ export function renderMission(now) {
   if (
     s.view === 'local' ||
     s.view === 'test' ||
-    (i === 0 && t >= a[5][0] && t < a[8][0])
+    (i === 0 && !overview && t >= a[5][0] - 76000 && t < a[8][0] + 16000)
   ) {
     localView(now)
-    if ($('#tele')) $('#tele').textContent = 'Moře klidu · rekonstrukce'
+    if ($('#tele'))
+      $('#tele').textContent =
+        'Moře klidu · ' +
+        dist(lunarHeight((t - a[0][0]) / 1000) / 1000) +
+        ' · rekonstrukce'
     return
   }
   let focus = 3,

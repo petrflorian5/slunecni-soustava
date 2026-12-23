@@ -205,7 +205,7 @@ function vehicle(root, i) {
         white,
       )
   }
-  let core = part(0, i ? 495 : 161.59, 0)
+  let core = part(0, i ? 495 : 162.3, 0)
   if (i) {
     shell(core, 4.2, 60, 3, 'core')
     for (let h of [3.2, 4.2, 7.8, 43.5, 50, 59, 61])
@@ -228,15 +228,15 @@ function vehicle(root, i) {
       let a = (j * pi) / 2,
         x = j === 4 ? 0 : 3.56 * Math.sin(a),
         z = j === 4 ? 0 : 3.56 * Math.cos(a)
-      jet(core, x, 0, z, 1.72, 44, 0, -6, j === 4 ? 135 : 160.82)
+      jet(core, x, 0, z, 1.72, 44, 0, -6, j === 4 ? 135.2 : 161.63)
       if (j !== 4) {
         cyl(core, 0.015, 2.05, 9, 7.5, 0xe4e1d6, x, z)
         let fin = box(core, 0.14, 4.8, 3, x * 1.54, 4, z * 1.54, steel)
         fin.rotation.y = a
       }
     }
-    let second = part(161.59, 552.26, 41.85)
-    let skirt = part(161.59, 192.3, 41.85)
+    let second = part(162.3, 549, 41.85)
+    let skirt = part(162.3, 192.3, 41.85)
     let m = new T.MeshStandardMaterial({ color: 0xeee9de, side: T.DoubleSide })
     geo(skirt, new T.CylinderGeometry(5.05, 5.04, 5, 64, 1, true), m, 0, 2.5)
     shell(second, 5, 19, 5, 'S-II')
@@ -251,15 +251,15 @@ function vehicle(root, i) {
         1.01,
         17,
         1,
-        163,
-        j === 4 ? 462 : 551.38,
+        164,
+        j === 4 ? 460.62 : 548.22,
       )
     }
     cyl(second, 3.32, 5, 5.5, 26.75, white)
   }
-  let third = part(0, i ? 12255 : 11175, i ? 69 : 71.35)
+  let third = part(0, i ? 12255 : 11723, i ? 69 : 71.35)
   let r = i ? 2.54 : 3.32
-  jet(third, 0, 0, 0, i ? 0.75 : 1, 12, 1, i ? 2940 : 555, i ? 2965 : 699.23)
+  jet(third, 0, 0, 0, i ? 0.75 : 1, 12, 1, i ? 2940 : 552.2, i ? 2965 : 699.33)
   shell(third, r, i ? 9 : 13, 2.5, i ? 'ICPS' : 'S-IVB')
   cyl(third, i ? 2.51 : 1.96, r, i ? 3.4 : 7, i ? 13.2 : 19, white)
   let h = i ? 83.9 : 93.85
@@ -267,7 +267,7 @@ function vehicle(root, i) {
   cyl(top, i ? 2.51 : 1.96, i ? 2.51 : 1.96, i ? 2 : 4.2, i ? 1 : 2.1, steel)
   const y = i ? 2 : 4.2
   cyl(top, 0.63, i ? 2.6 : 1.99, 3.55, y + 1.775, white)
-  let escape = part(0, i ? 198 : 197, h + y + 3.55)
+  let escape = part(0, i ? 198 : 197.9, h + y + 3.55)
   for (let q of [-1, 1])
     bar(escape, V(q * 0.6, 0, 0), V(q * 0.35, 2.5, 0), 0.11, white)
   cyl(escape, 0.51, 0.51, 5.15, 5, white)
@@ -281,7 +281,7 @@ function vehicle(root, i) {
       0.148,
       3,
       0,
-      i ? 198 : 197,
+      i ? 198 : 197.9,
       i ? 201 : 200,
     )
   let solar = i ? wings(top) : []
@@ -326,7 +326,7 @@ function vehicle(root, i) {
       }
       for (let fn of motors) fn(t, h)
 
-      if ((!i && t >= 9857.5 && t <= 10204) || (i && t >= 6477 && t < 6780))
+      if ((!i && t >= 9856.2 && t <= 10204) || (i && t >= 6477 && t < 6780))
         motors[i ? 6 : 10](i ? 2950 + (t % 1) : 600 + (t % 1), h)
     },
   }
@@ -349,8 +349,8 @@ export function showLaunch(i, t, createRange) {
   let { h, angle } = profile(i, t)
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
   let a = i ? 49 : 55
-  let c1 = smooth((t - (i ? 129 : 161.59)) / 18),
-    c2 = smooth((t - (i ? 495 : 552.26)) / 18)
+  let c1 = smooth((t - (i ? 129 : 162.3)) / 18),
+    c2 = smooth((t - (i ? 495 : 549)) / 18)
   let pivot = a + (i ? 18 : 20) * c1 + (i ? 14 : 15) * c2
   v.tree.position.set(0, -pivot, 0)
   v.tree.rotation.z = -angle

@@ -389,7 +389,8 @@ export async function land() {
     }
     ctx.putImageData(img, 0, 0)
   })
-  map.repeat.set(24, 24)
+  map.repeat.set(5, 5)
+  map.anisotropy = 4
   geometry(
     local,
     ground,
@@ -398,7 +399,7 @@ export async function land() {
       vertexColors: true,
       map,
       bumpMap: map,
-      bumpScale: 0.2,
+      bumpScale: 0.044,
     }),
   )
   let rock = new T.InstancedMesh(
@@ -429,7 +430,51 @@ export async function land() {
     right: 12,
     far: 90,
   })
+  sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.009
   sun.shadow.bias = -0.0001
   local.add(sun, new T.HemisphereLight(0xddedff, 0xd7bda2, 0.115))
+  rigEagle(lm, man)
+}
+
+// Group the NASA lander meshes in local metres for descent and ascent.
+// Surface equipment stays on the terrain when the upper stage lifts off.
+export function rigEagle(lm, man) {
+  local.updateMatrixWorld(true)
+  let lower = new T.Group(),
+    upper = new T.Group(),
+    eva = new T.Group()
+  let objects = []
+  lm.traverse((o) => {
+    if (o.isMesh) objects.push(o)
+  })
+  for (let o of local.children.slice()) {
+    if (o === lm || o.isLight || o === sun) continue
+    let b = new T.Box3().setFromObject(o, true),
+      v = b.getCenter(V())
+    if (
+      o === man ||
+      o.material?.transparent ||
+      (Math.hypot(v.x, v.z) > 3.3 && b.getSize(V()).x < 14)
+    )
+      eva.attach(o)
+    else if (b.getSize(V()).x < 12) objects.push(o)
+  }
+  for (let o of objects) {
+    let c = new T.Box3().setFromObject(o, true).getCenter(V())
+    ;(c.y > 3.32 ? upper : lower).attach(o)
+  }
+  local.add(lower, upper, eva)
+  local.userData.rig = { lower, upper, eva }
+}
+export function moveEagle(t, h) {
+  let rig = local.userData.rig
+  if (!rig) return
+  let { lower, upper, eva } = rig
+  lower.position.y = t < 369940 ? h : 0
+  upper.position.y = h
+  eva.visible = t >= 393840
+  if (h !== rig.last || eva.visible !== rig.shown) local.userData.light = -150
+  rig.last = h
+  rig.shown = eva.visible
 }

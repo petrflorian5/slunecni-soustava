@@ -44,3 +44,9 @@ Referenční snímky z [NASA Image and Video Library](https://images.nasa.gov/) 
 Mapy USGS Imagery Only z [The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) jsou složeny z dlaždic na úrovni 16 pro rampy a 12 pro pobřeží. Podklady USGS pro veřejné použití, původní snímky mohou podléhat podmínkám dodavatelů uvedeným v metadatech USGS. Zachycují novější stav, některé budovy v podkladu v roce 1969 nestály. Každý detail rampy pokrývá 3,22 km, pobřeží 51,53 km.
 
 Vnější plášť [Columbie](https://3d.si.edu/object/3d/command-module-apollo-11:d8c6457e-4ebc-11ea-b77f-2e728ce88125) je z modelu National Air and Space Museum, Smithsonian Institution, Open Access CC0. Zachovává stopy návratu i v pohledech před přistáním. Servisní sekce, Orion s ESM, nosiče, ramena věží a vybavení ramp jsou vlastní geometrické rekonstrukce. Zdroje pro porovnání zahrnují KSC-20260210-PH-JBS01-0080, AS11-37-5445, S69-27741 a snímky startů NASA.
+
+## Manévry a návrat
+
+Časy startu, zážehů, rozpojení, otáčení, připojení a přistání jsou porovnány s [NASA SP-4029, Apollo 11 Timeline](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm). Jde o veřejná číselná data NASA. Události mají přednost před nominálním harmonogramem CR 61291. Výšky a rychlosti při vzletu odpovídají výběru z tabulky, část bodů je zaokrouhlena. Při oddělení, dokování a odhození jsou trajektorie relativního pohybu, natočení i vzdálenosti odhadnuté. Sestup na Měsíc a návrat z něj jsou modelovány mezi známými časy, výškami a místem přistání.
+
+Průchod atmosférou, záření plazmatu, rozvinutí brzdicích a hlavních padáků i kontakt s hladinou jsou časové rekonstrukce. U Orionu je závěrečný úsek odvozen od času přistání. Pro představu o konfiguraci byly použity mj. fotografie AS11-44-6642, AS07-03-1531, jsc2022e046316, jsc2022e045357 a materiály 6902072 (NASA).
